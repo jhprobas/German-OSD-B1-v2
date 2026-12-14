@@ -5,6 +5,7 @@ import { useStore } from "@/lib/store";
 import { daysUntil } from "@/lib/dates";
 import { Icon } from "@/components/Icon";
 import { Primary, Secondary } from "@/components/ui";
+import { En, Bi } from "@/components/En";
 
 const TIMES = [
   { v: 15 as const, t: "15 Minuten", s: "Eine Aufgabe und ein paar Wörter", et: "15 minutes", es: "One task and a few words" },
@@ -12,18 +13,6 @@ const TIMES = [
   { v: 45 as const, t: "45 Minuten", s: "Zwei Teile und Wörter", et: "45 minutes", es: "Two parts and words" },
 ];
 const CENTRES: [string, string][] = [["Jupiter GSD, Dhaka", ""], ["Anderes Prüfungszentrum", "Other exam centre"], ["Noch nicht gebucht", "Not booked yet"]];
-
-/** Small English line under German text. Follows "Englisch unter Texten" in Profil (on by default). */
-function En({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  const on = useStore((s) => s.settings.showEn);
-  if (!on) return null;
-  return <span lang="en" className={`mt-0.5 block font-sans text-[13px] leading-snug font-normal text-mute ${className}`}>{children}</span>;
-}
-/** Button label with an optional second English line. */
-function Bi({ de, en }: { de: string; en: string }) {
-  const on = useStore((s) => s.settings.showEn);
-  return <span className="flex flex-col items-center leading-tight">{de}{on && <span lang="en" className="text-xs font-normal opacity-80">{en}</span>}</span>;
-}
 
 function Progress({ step }: { step: number }) {
   return (

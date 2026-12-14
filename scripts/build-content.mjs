@@ -46,6 +46,28 @@ out(path.join(root, 'src/content/sets.json'), sets.map((s, i) => ({
   lesen: s.lesen, hoeren: s.hoeren.map((h) => ({ n: h.n, title: h.title, plays: h.plays, items: h.items.length })),
 })));
 out(path.join(root, 'src/content/conv.json'), data.conv);
+// ---- Hören: full parts per set (items, transcript, computer-voice script where there is no recording).
+const HItem = z.object({ n: z.number(), q: z.string(), a: z.string(), g: z.string().optional(), type: z.enum(['rf', 'abc', 'who']).optional(), o: z.array(z.string()).optional() });
+const HPart = z.object({
+  n: z.number().int().min(1).max(4), title: z.string(), plays: z.string(), intro: z.string(), audio: z.string().optional(),
+  who: z.array(z.string()).optional(), items: z.array(HItem), transcript: z.array(z.string()),
+  tts: z.array(z.object({ reps: z.number(), lines: z.array(z.tuple([z.string(), z.string(), z.string()])) })).optional(),
+});
+const H_COUNTS = [10, 5, 7, 8];
+const hoeren = data.sets.map((s, i) => s.hoeren.map((h, j) => {
+  const p = HPart.parse(h);
+  if (p.items.length !== H_COUNTS[j]) throw new Error(`Set ${i + 1} Hören ${j + 1}: ${p.items.length} items`);
+  if (!p.audio && !p.tts) throw new Error(`Set ${i + 1} Hören ${j + 1}: neither audio nor tts`);
+  p.items.forEach((it) => {
+    const t = it.type || 'abc';
+    if (t === 'rf' && !['R', 'F'].includes(it.a)) throw new Error(`Set ${i + 1} H${j + 1} item ${it.n}: answer ${it.a}`);
+    if (t === 'abc' && (!['a', 'b', 'c'].includes(it.a) || (it.o || []).length !== 3)) throw new Error(`Set ${i + 1} H${j + 1} item ${it.n}: abc`);
+    if (t === 'who' && (!['a', 'b', 'c'].includes(it.a) || (p.who || []).length !== 3)) throw new Error(`Set ${i + 1} H${j + 1} item ${it.n}: who`);
+  });
+  return p;
+}));
+out(path.join(root, 'src/content/hoeren.json'), hoeren);
+
 
 // Word lessons: 30 words each, in textbook order per level (same order as 1.x).
 const LSZ = 30, levels = ['A1', 'A2', 'B1'];
@@ -74,4 +96,4 @@ for (const lv of levels) lessons[lv].forEach((ks, i) => ks.forEach((k) => { less
 out(path.join(root, 'public/content/lookup.json'), { v: 1, words: lookup, fw: FW, lessonOf });
 
 const counts = Object.fromEntries(levels.map((lv) => [lv, lessons[lv].length]));
-console.log(`content ok: 20 sets, ${Object.keys(words).length} words, lessons ${JSON.stringify(counts)}, lookup ${Object.keys(lookup).length}`);
+console.log(`content ok: 20 sets, 80 Hören parts, ${Object.keys(words).length} words, lessons ${JSON.stringify(counts)}, lookup ${Object.keys(lookup).length}`);

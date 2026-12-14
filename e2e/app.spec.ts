@@ -122,7 +122,43 @@ test("Profil: dark mode persists across reload", async ({ page }) => {
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
 
-for (const path of ["/", "/lernpfad/", "/pruefungen/", "/pruefungen/2/", "/bibliothek/", "/bibliothek/B1/1/", "/ueben/lesen/2/2/", "/profil/", "/lernpfad/strategie/1/"]) {
+test("Hören: start screen, exam mode, answer, result and transcript", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/pruefungen/2/");
+  await expect(page.getByRole("heading", { name: "Hören" })).toBeVisible();
+  await page.goto("/ueben/hoeren/2/2/");
+  await expect(page.getByRole("heading", { name: /Teil 2/ })).toBeVisible();
+  await expect(page.getByLabel(/Prüfungsmodus/)).toBeChecked();
+  await expect(page.getByRole("button", { name: "Ton testen" })).toBeVisible();
+  await page.getByRole("button", { name: /Hören starten/ }).click();
+  // exam mode: a play button but no rewind
+  await expect(page.getByRole("button", { name: "Abspielen" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /10 s/ })).toHaveCount(0);
+  const groups = await page.locator("fieldset").count();
+  expect(groups).toBe(5);
+  for (let n = 1; n <= 5; n++) await page.locator(`fieldset:nth-of-type(${n}) label`).first().click();
+  await expect(page.getByRole("button", { name: "Auswerten", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Auswerten", exact: true }).click();
+  await expect(page.getByText(/von 5 richtig/)).toBeVisible();
+  await page.getByRole("button", { name: /Text mitlesen und hören/ }).click();
+  await expect(page.getByLabel("Hörtext")).toBeVisible();
+  await expect(page.getByRole("button", { name: /10 s/ })).toBeVisible();
+  await noOverflow(page);
+});
+
+test("Hören: practice mode has rewind and slow speed; open tasks are counted", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/ueben/hoeren/1/3/");
+  await page.getByLabel(/Übungsmodus/).check();
+  await page.getByRole("button", { name: /Hören starten/ }).click();
+  await expect(page.getByRole("button", { name: /10 s/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Langsamer abspielen" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Auswerten · 7 offen" })).toBeVisible();
+  await page.getByRole("button", { name: "Auswerten · 7 offen" }).click();
+  await expect(page.getByText("von 7 richtig")).toBeVisible();
+});
+
+for (const path of ["/", "/lernpfad/", "/pruefungen/", "/pruefungen/2/", "/bibliothek/", "/bibliothek/B1/1/", "/ueben/lesen/2/2/", "/ueben/hoeren/1/1/", "/ueben/hoeren/2/4/", "/profil/", "/lernpfad/strategie/1/"]) {
   test(`accessibility and layout ${path}`, async ({ page }) => {
     await onboard(page);
     await page.goto(path);

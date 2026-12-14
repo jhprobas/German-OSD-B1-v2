@@ -19,3 +19,10 @@ export const MODULES = [
   { id: "sprechen", name: "Sprechen", time: "ca. 15 Min." },
 ] as const;
 export type ModuleId = (typeof MODULES)[number]["id"];
+
+export type HItem = { n: number; q: string; a: string; g?: string; type?: "rf" | "abc" | "who"; o?: string[] };
+export type HoerenPart = {
+  n: number; title: string; plays: string; intro: string; audio?: string; who?: string[];
+  items: HItem[]; transcript: string[];
+  tts?: { reps: number; lines: [string, string, string][] }[];
+};

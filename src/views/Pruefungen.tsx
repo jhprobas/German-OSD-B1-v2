@@ -15,15 +15,22 @@ const lesenOf = (attempts: ReturnType<typeof useStore.getState>["attempts"], id:
   return { done, pts: done === 5 ? points30(correct) : null, correct };
 };
 
+const hoerenOf = (attempts: ReturnType<typeof useStore.getState>["attempts"], id: number) => {
+  const parts = [1, 2, 3, 4].map((t) => attempts[`H-${id}-${t}`]);
+  const done = parts.filter((a) => a?.done).length;
+  const correct = parts.reduce((c, a) => c + (a?.done ? a.correct : 0), 0);
+  return { done, pts: done === 4 ? points30(correct) : null, correct };
+};
+
 export function Pruefungen({ sets }: { sets: SetLite[] }) {
   const h = useHydrated(); const attempts = useStore((s) => s.attempts);
   const [f, setF] = useState<"alle" | "offen" | "unter">("alle");
-  const rows = sets.map((s) => ({ s, l: lesenOf(attempts, s.id) })).filter(({ l }) => f === "alle" || (f === "offen" ? l.done < 5 : l.pts != null && l.pts < PASS));
+  const rows = sets.map((s) => ({ s, l: lesenOf(attempts, s.id), hh: hoerenOf(attempts, s.id) })).filter(({ l }) => f === "alle" || (f === "offen" ? l.done < 5 : l.pts != null && l.pts < PASS));
   return (
     <>
-      <PageHead title="Prüfungen" sub="20 Übungssätze im ÖSD-Format. In 2.0 gibt es zuerst Lesen; Hören, Schreiben und Sprechen folgen." />
+      <PageHead title="Prüfungen" sub="20 Übungssätze im ÖSD-Format. Lesen und Hören sind da; Schreiben und Sprechen folgen." />
       <section className="mb-5 flex flex-col gap-2 rounded-[20px] bg-ink p-5 text-paper md:flex-row md:items-center md:gap-6 md:p-7">
-        <div className="flex-1"><div className="text-[13px] opacity-80">Stufe 4 · Generalprobe</div><h2 className="mt-0.5 font-serif text-2xl leading-tight font-semibold md:text-[28px]">Offizieller Modellsatz</h2><p className="mt-1 text-sm opacity-85">Lesen in 5 Teilen, wie am Prüfungstag. Am besten erst nach Stufe 3.</p></div>
+        <div className="flex-1"><div className="text-[13px] opacity-80">Stufe 4 · Generalprobe</div><h2 className="mt-0.5 font-serif text-2xl leading-tight font-semibold md:text-[28px]">Offizieller Modellsatz</h2><p className="mt-1 text-sm opacity-85">Lesen und Hören mit Original-Aufnahmen. Am besten erst nach Stufe 3.</p></div>
         <Link href="/pruefungen/1/" className="flex min-h-12 items-center justify-center rounded-[14px] bg-paper px-6 font-semibold text-ink">Öffnen</Link>
       </section>
       <div role="group" aria-label="Filter" className="mb-2 flex gap-2">
@@ -32,10 +39,10 @@ export function Pruefungen({ sets }: { sets: SetLite[] }) {
         ))}
       </div>
       <ul className="grid md:grid-cols-2 md:gap-x-8">
-        {rows.map(({ s, l }) => (
+        {rows.map(({ s, l, hh }) => (
           <li key={s.id}><Link href={`/pruefungen/${s.id}/`} className="flex items-center gap-3.5 border-t border-line py-3 hover:bg-fog">
             <span className="flex size-10 flex-none items-center justify-center rounded-xl bg-fog font-serif text-[19px] font-semibold">{s.id}</span>
-            <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold">{s.name}</span><span className="block text-[13px] text-mute">{!h ? "…" : l.pts != null ? `Lesen ${l.pts} Punkte` : l.done ? `Lesen: ${l.done} von 5 Teilen` : "offen"}</span></span>
+            <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold">{s.name}</span><span className="block text-[13px] text-mute">{!h ? "…" : [l.pts != null ? `Lesen ${l.pts}` : l.done ? `Lesen ${l.done}/5` : "", hh.pts != null ? `Hören ${hh.pts}` : hh.done ? `Hören ${hh.done}/4` : ""].filter(Boolean).join(" · ") || "offen"}</span></span>
             <Icon name="chev" size={18} />
           </Link></li>
         ))}
@@ -49,6 +56,8 @@ export function SetDetail({ set }: { set: SetLite }) {
   const h = useHydrated(); const attempts = useStore((s) => s.attempts);
   const l = lesenOf(attempts, set.id);
   const firstOpen = set.parts.find((p) => !attempts[`L-${set.id}-${p.n}`]?.done)?.n ?? 1;
+  const hr = hoerenOf(attempts, set.id);
+  const hFirst = set.hoeren.find((p) => !attempts[`H-${set.id}-${p.n}`]?.done)?.n ?? 1;
   return (
     <>
       <Link href="/pruefungen/" className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-ink-2"><Icon name="back" size={16} />Alle Sätze</Link>
@@ -71,7 +80,24 @@ export function SetDetail({ set }: { set: SetLite }) {
               </Link></li>); })}
           </ol>
         </Card>
-        {[["2", "Hören", "ca. 40 Min. · 4 Teile · 30 Aufgaben"], ["3", "Schreiben", "60 Min. · 3 Texte"], ["4", "Sprechen", "ca. 15 Min. · zu zweit"]].map(([n, m, t]) => (
+        <Card className="flex flex-col gap-3">
+          <div className="flex items-start gap-3.5">
+            <span className="flex size-10 items-center justify-center rounded-[10px] bg-mark font-serif text-xl font-semibold">2</span>
+            <div className="flex-1"><h2 className="text-lg font-semibold">Hören</h2><p className="text-[13px] text-mute">ca. 40 Min. · 4 Teile · 30 Aufgaben · {set.official ? "Original-Aufnahmen" : "Computerstimme"}</p></div>
+            {h && hr.pts != null && <div className="text-right"><div className="font-serif text-3xl font-semibold">{hr.pts}</div><div className="text-xs text-mute">Punkte</div></div>}
+          </div>
+          {h && hr.done > 0 && <Bar value={(hr.done / 4) * 100} label={`${hr.done} von 4 Teilen geübt`} h={6} />}
+          <Primary href={`/ueben/hoeren/${set.id}/${hFirst}/`}>{h && hr.done === 4 ? "Wiederholen" : h && hr.done ? `Weiter mit Teil ${hFirst}` : "Mit Teil 1 beginnen"}</Primary>
+          <ol className="divide-y divide-line border-t border-line">
+            {set.hoeren.map((p) => { const a = attempts[`H-${set.id}-${p.n}`]; return (
+              <li key={p.n}><Link href={`/ueben/hoeren/${set.id}/${p.n}/`} className="flex items-center gap-3 py-2.5 hover:bg-fog">
+                <span className="flex size-8 flex-none items-center justify-center rounded-lg border border-line text-sm">{p.n}</span>
+                <span className="min-w-0 flex-1"><span className="block text-[15px]">{p.title}</span><span className="block text-[13px] text-mute">{p.items} Aufgaben</span></span>
+                {h && a?.done && <span className="text-sm font-semibold tabular-nums">{a.correct}/{a.total}</span>}
+              </Link></li>); })}
+          </ol>
+        </Card>
+        {[["3", "Schreiben", "60 Min. · 3 Texte"], ["4", "Sprechen", "ca. 15 Min. · zu zweit"]].map(([n, m, t]) => (
           <Card key={m} className="flex flex-col gap-2 bg-fog">
             <div className="flex items-start gap-3.5"><span className="flex size-10 items-center justify-center rounded-[10px] bg-card font-serif text-xl font-semibold">{n}</span><div><h2 className="text-lg font-semibold">{m}</h2><p className="text-[13px] text-mute">{t}</p></div></div>
             <p className="text-sm text-ink-2">Kommt in der nächsten Version von 2.0. Bis dahin in Version 1.2.1 üben.</p>

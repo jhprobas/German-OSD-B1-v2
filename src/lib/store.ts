@@ -86,3 +86,4 @@ export function useNow() {
 const nowCache = typeof window !== "undefined" ? Date.now() : 0;
 
 export const attemptKey = (set: number, teil: number) => `L-${set}-${teil}`;
+export const hoerKey = (set: number, teil: number) => `H-${set}-${teil}`;

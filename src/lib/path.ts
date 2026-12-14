@@ -2,7 +2,7 @@
 import type { Attempt } from "./store";
 import { points30, PASS } from "./conv";
 
-export type SetLite = { id: number; name: string; official: boolean; parts: { n: number; title: string; items: number; time: number }[] };
+export type SetLite = { id: number; name: string; official: boolean; parts: { n: number; title: string; items: number; time: number }[]; hoeren: { n: number; title: string; items: number; audio: boolean }[] };
 export type Unit = { id: string; stufe: 1 | 2 | 3 | 4; title: string; sub: string; done: boolean; locked: boolean; href: string; minutes: number; lockReason?: string };
 
 const pct = (a?: Attempt) => (a && a.done && a.total ? a.correct / a.total : 0);
