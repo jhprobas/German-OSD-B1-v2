@@ -1,0 +1,61 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource/newsreader/500.css";
+@import "@fontsource/newsreader/600.css";
+
+/* Tokens carried over from B1 Praxis 1.x: ink on paper, one highlighter yellow. */
+:root {
+  --paper: #ffffff;
+  --ink: #0d0d0d;
+  --ink-2: #3d3d3b;
+  --mute: #6b6b68;
+  --line: #e3e3e0;
+  --fog: #f4f4f2;
+  --mark: #fff3b0;
+  --ok: #0a7d32;
+  --bad: #b01010;
+  --card: #ffffff;
+}
+[data-theme="dark"] {
+  --paper: #111110;
+  --ink: #f2f2ee;
+  --ink-2: #cfcfca;
+  --mute: #9a9a95;
+  --line: #2c2c2a;
+  --fog: #1c1c1a;
+  --mark: #5c5216;
+  --ok: #4cc27a;
+  --bad: #ff7a70;
+  --card: #161615;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-mute: var(--mute);
+  --color-line: var(--line);
+  --color-fog: var(--fog);
+  --color-mark: var(--mark);
+  --color-ok: var(--ok);
+  --color-bad: var(--bad);
+  --color-card: var(--card);
+  --font-sans: "Inter Variable", Inter, system-ui, sans-serif;
+  --font-serif: Newsreader, Georgia, serif;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px; }
+button { cursor: pointer; }
+mark.ev { background: var(--mark); color: inherit; padding: 1px 0; border-radius: 2px; }
+.w.hit { background: var(--mark); border-radius: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}

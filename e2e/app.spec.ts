@@ -1,0 +1,117 @@
+import { test, expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+const errors: string[] = [];
+test.beforeEach(async ({ page }) => {
+  errors.length = 0;
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (m) => { if (m.type() === "error" && !/fonts|favicon/.test(m.text())) errors.push(m.text()); });
+});
+test.afterEach(() => expect(errors, errors.join("\n")).toEqual([]));
+
+async function onboard(page: Page) {
+  await page.goto("/");
+  await page.waitForURL("**/willkommen/");
+  await page.getByRole("button", { name: /Los geht/ }).click();
+  await page.getByLabel(/Vorname/).fill("Jahid");
+  await page.getByRole("button", { name: "Weiter" }).click();
+  await page.getByRole("button", { name: "Weiter" }).click();
+  await page.getByRole("button", { name: /Zu Heute/ }).click();
+  await page.waitForURL((u) => u.pathname === "/");
+}
+const noOverflow = async (page: Page) => {
+  const w = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
+  expect(w[0], "no horizontal scroll").toBeLessThanOrEqual(w[1] + 1);
+};
+
+test("onboarding leads to Heute with one start action", async ({ page }) => {
+  await onboard(page);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Jahid");
+  await expect(page.getByRole("heading", { name: "Strategie Teil 1" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Starten/ })).toBeVisible();
+  await noOverflow(page);
+});
+
+test("strategy cards complete Stufe 1 and unlock Teil 1", async ({ page }) => {
+  await onboard(page);
+  await page.getByRole("link", { name: /Starten/ }).click();
+  for (let i = 1; i <= 5; i++) {
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.getByRole("button", { name: /Verstanden/ }).click();
+  }
+  await page.waitForURL("**/lernpfad/");
+  await expect(page.getByText("Jetzt dran", { exact: false })).toBeVisible();
+  await expect(page.getByText(/^Teil 1 · Blog$/).first()).toBeVisible();
+  await noOverflow(page);
+});
+
+test("Lesen practice: answer all items, see result and evidence", async ({ page, isMobile }) => {
+  await onboard(page);
+  await page.goto("/ueben/lesen/2/1/");
+  const items = await page.getByRole("navigation", { name: "Fragen" }).getByRole("button").count();
+  expect(items).toBe(6);
+  for (let i = 0; i < items; i++) {
+    await page.getByRole("group", { name: "Antworten" }).getByRole("radio").first().check();
+    await expect(page.getByRole("status", { name: "Rückmeldung" })).toContainText(/Richtig|Falsch/);
+    if (i < items - 1) await page.getByRole("button", { name: "Weiter", exact: true }).click();
+  }
+  await page.getByRole("button", { name: "Auswerten" }).click();
+  await expect(page.getByText(/von 6 richtig/)).toBeVisible();
+  await expect(page.getByRole("link", { name: /Weiter mit Teil 2/ })).toBeVisible();
+  if (isMobile) await noOverflow(page);
+});
+
+test("all Lesen task types render (match and Ja/Nein)", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/ueben/lesen/3/3/");
+  await expect(page.getByRole("group", { name: "Antworten" }).getByRole("radio")).toHaveCount(11);
+  await page.goto("/ueben/lesen/3/4/");
+  await expect(page.getByRole("group", { name: "Antworten" }).getByRole("radio")).toHaveCount(2);
+  await expect(page.getByText(/dafür \(Ja\) oder dagegen/)).toBeVisible();
+});
+
+test("word tooltip opens on a German word", async ({ page, isMobile }) => {
+  await onboard(page);
+  await page.goto("/ueben/lesen/1/1/");
+  if (isMobile) await page.getByRole("tab", { name: "Text" }).click();
+  const word = page.locator("article .w", { hasText: /^Küche$/ }).first();
+  if (isMobile) { await word.tap(); await word.tap(); } else await word.click({ clickCount: 3 });
+  const tip = page.getByRole("dialog", { name: /Bedeutung von Küche/ });
+  await expect(tip).toBeVisible();
+  await expect(tip).toContainText("kitchen");
+});
+
+test("Bibliothek: search, lesson, flashcards", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/bibliothek/");
+  await page.getByPlaceholder(/Wort suchen/).fill("zelten");
+  const hit = page.getByRole("link", { name: /zelten/ }).first();
+  await expect(hit).toBeVisible();
+  await hit.click();
+  await expect(page.getByRole("button", { name: /zelten/, expanded: true })).toBeVisible();
+  await expect(page.getByText("Übungssätze", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: /Lektion üben/ }).click();
+  await page.getByRole("button", { name: "Lösung zeigen" }).click();
+  await page.getByRole("button", { name: /Gewusst/ }).click();
+  await expect(page.getByText(/2 von 30/)).toBeVisible();
+});
+
+test("Profil: dark mode persists across reload", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/profil/");
+  await page.getByRole("switch", { name: "Dunkles Design" }).click();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
+for (const path of ["/", "/lernpfad/", "/pruefungen/", "/pruefungen/2/", "/bibliothek/", "/bibliothek/B1/1/", "/ueben/lesen/2/2/", "/profil/", "/lernpfad/strategie/1/"]) {
+  test(`accessibility and layout ${path}`, async ({ page }) => {
+    await onboard(page);
+    await page.goto(path);
+    await page.waitForTimeout(300);
+    await noOverflow(page);
+    const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+    const serious = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(serious.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
+  });
+}

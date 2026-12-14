@@ -1,0 +1,77 @@
+// Build-time content pipeline: reads the content in data/ (shared with B1 Praxis 1.x), validates it and writes
+// what 2.0 needs. Server-only files go to src/content (never shipped whole to the browser);
+// the word lookup for tooltips and search goes to public/content (fetched on demand).
+import fs from 'node:fs';
+import path from 'node:path';
+import { z } from 'zod';
+
+const root = path.resolve(import.meta.dirname, '..');
+const src = path.resolve(root, 'data');
+const read = (f) => JSON.parse(fs.readFileSync(path.join(src, f), 'utf8'));
+const out = (f, data) => { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, JSON.stringify(data)); };
+
+const Text = z.object({ head: z.string(), sub: z.string().optional().default(''), body: z.array(z.string()) });
+const Item = z.object({ n: z.number(), q: z.string(), a: z.string(), o: z.array(z.string()).optional(), ev: z.string().optional(), who: z.string().optional(), t: z.number().optional() });
+const LesenPart = z.object({
+  n: z.number().int().min(1).max(5), title: z.string(), time: z.number(), type: z.enum(['rf', 'abc', 'match', 'jn']),
+  intro: z.string(), texts: z.array(Text).optional().default([]), example: z.any().optional(),
+  ads: z.array(z.tuple([z.string(), z.string(), z.string()])).optional(), items: z.array(Item).min(4),
+});
+const HoerenPart = z.object({ n: z.number(), title: z.string(), plays: z.string(), intro: z.string(), audio: z.string().optional(), items: z.array(z.any()) });
+const Set = z.object({ name: z.string(), src: z.string().optional().default(''), official: z.boolean().optional().default(false), lesen: z.array(LesenPart).length(5), hoeren: z.array(HoerenPart).length(4), schreiben: z.array(z.any()).length(3) });
+const Entry = z.tuple([z.string(), z.string(), z.array(z.string()).min(1), z.string()]);
+const Ex = z.tuple([z.array(z.string()).min(1), z.array(z.tuple([z.string(), z.string()])), z.array(z.any()).optional()]);
+
+const data = read('data.json');
+const sets = z.array(Set).length(20).parse(data.sets);
+const dict = z.record(z.string(), Entry).parse(read('dict.json'));
+const ex = z.record(z.string(), Ex.or(z.array(z.any()))).parse(read('ex.json'));
+const extra = z.record(z.string(), Entry).parse(read('extra.json'));
+
+// Item counts must match the ÖSD B1 format: 6, 6, 7, 7, 4 = 30 items in Lesen.
+const want = [6, 6, 7, 7, 4];
+sets.forEach((s, i) => s.lesen.forEach((p, j) => {
+  if (p.items.length !== want[j]) throw new Error(`Set ${i + 1} Lesen Teil ${j + 1}: ${p.items.length} items, expected ${want[j]}`);
+  p.items.forEach((it) => {
+    if (p.type === 'abc' && !['a', 'b', 'c'].includes(it.a)) throw new Error(`Set ${i + 1} L${j + 1} item ${it.n}: answer ${it.a}`);
+    if (p.type === 'rf' && !['R', 'F'].includes(it.a)) throw new Error(`Set ${i + 1} L${j + 1} item ${it.n}: answer ${it.a}`);
+    if (p.type === 'jn' && !['J', 'N'].includes(it.a)) throw new Error(`Set ${i + 1} L${j + 1} item ${it.n}: answer ${it.a}`);
+    if (p.type === 'match' && !(it.a === '0' || (p.ads || []).some((a) => a[0] === it.a))) throw new Error(`Set ${i + 1} L3 item ${it.n}: answer ${it.a} not an ad`);
+  });
+}));
+
+// Sets for the app: Lesen in full, other modules as summaries (their engines come later).
+out(path.join(root, 'src/content/sets.json'), sets.map((s, i) => ({
+  id: i + 1, name: i === 0 ? 'Offizieller Modellsatz' : s.name, official: !!s.official, src: s.src,
+  lesen: s.lesen, hoeren: s.hoeren.map((h) => ({ n: h.n, title: h.title, plays: h.plays, items: h.items.length })),
+})));
+out(path.join(root, 'src/content/conv.json'), data.conv);
+
+// Word lessons: 30 words each, in textbook order per level (same order as 1.x).
+const LSZ = 30, levels = ['A1', 'A2', 'B1'];
+const lessons = Object.fromEntries(levels.map((lv) => {
+  const ks = Object.keys(dict).filter((k) => dict[k][3] === lv); const L = [];
+  for (let i = 0; i < ks.length; i += LSZ) L.push(ks.slice(i, i + LSZ));
+  return [lv, L];
+}));
+out(path.join(root, 'src/content/lessons.json'), lessons);
+
+// Full word entries for lesson pages (server-side only).
+const words = Object.fromEntries(Object.entries(dict).map(([k, e]) => {
+  const x = ex[k];
+  const syn = x && x[2] ? x[2].map((s) => (Array.isArray(s) ? s : [s, ''])) : [];
+  return [k, { base: e[0], art: e[1], level: e[3], means: (x ? x[0] : e[2]).slice(0, 3), sents: x ? x[1].slice(0, 3) : [], syn: syn.slice(0, 4) }];
+}));
+out(path.join(root, 'src/content/words.json'), words);
+
+// Lookup for tooltips and search: key -> [base, article, meanings(<=3), level]. Function words from 1.x.
+const FW = read('fw.json');
+const lookup = {};
+for (const [k, e] of Object.entries(extra)) lookup[k] = [e[0], e[1], e[2].slice(0, 3), e[3]];
+for (const [k, w] of Object.entries(words)) lookup[k] = [w.base, w.art, w.means, w.level];
+const lessonOf = {};
+for (const lv of levels) lessons[lv].forEach((ks, i) => ks.forEach((k) => { lessonOf[k] = `${lv}-${i + 1}`; }));
+out(path.join(root, 'public/content/lookup.json'), { v: 1, words: lookup, fw: FW, lessonOf });
+
+const counts = Object.fromEntries(levels.map((lv) => [lv, lessons[lv].length]));
+console.log(`content ok: 20 sets, ${Object.keys(words).length} words, lessons ${JSON.stringify(counts)}, lookup ${Object.keys(lookup).length}`);

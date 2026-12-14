@@ -1,0 +1,35 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { STRATEGIES } from "@/lib/strategies";
+import { useStore } from "@/lib/store";
+import { De } from "@/components/Words";
+import { FocusBar, Primary } from "@/components/ui";
+
+export function StrategyCard({ teil }: { teil: number }) {
+  const s = STRATEGIES[teil - 1]; const router = useRouter();
+  const { seeStrategy, settings } = useStore();
+  const done = () => { seeStrategy(`lesen-${teil}`); router.push(teil < 5 ? `/lernpfad/strategie/${teil + 1}/` : "/lernpfad/"); };
+  return (
+    <>
+      <FocusBar close="/lernpfad/" title={`Strategie · Lesen Teil ${teil}`} sub={`Stufe 1 · Karte ${teil} von 5`} />
+      <main className="mx-auto flex w-full max-w-[640px] flex-1 flex-col gap-5 px-5 py-6 md:py-10">
+        <div className="text-sm text-mute">{s.format}</div>
+        <h1 className="font-serif text-[32px] leading-tight font-semibold md:text-[40px]">{s.title}</h1>
+        <ol className="flex flex-col gap-4">
+          {s.steps.map(([de, en], i) => (
+            <li key={i} className="flex gap-3.5">
+              <span className="flex size-9 flex-none items-center justify-center rounded-[10px] bg-fog font-serif text-lg font-semibold">{i + 1}</span>
+              <div><De as="p" text={de} className="text-[17px] leading-relaxed" />{settings.showEn && <p className="text-sm text-mute" lang="en">{en}</p>}</div>
+            </li>
+          ))}
+        </ol>
+        <section className="rounded-2xl bg-mark p-4">
+          <div className="text-[13px] font-semibold">Typische Falle</div>
+          <De as="p" text={s.trap[0]} className="mt-1 text-[16px] leading-relaxed" />
+          {settings.showEn && <p className="text-sm opacity-75" lang="en">{s.trap[1]}</p>}
+        </section>
+        <div className="mt-auto pt-2"><Primary className="w-full" onClick={done}>{teil < 5 ? "Verstanden, nächste Karte" : "Verstanden, zum Lernpfad"}</Primary></div>
+      </main>
+    </>
+  );
+}
