@@ -96,7 +96,7 @@ export function Onboarding() {
             <div className="font-serif text-[22px] font-semibold">Strategie Lesen Teil 1</div>
             <div className="text-sm text-ink-2">Blog · Richtig oder Falsch · ca. 2 Minuten</div>
           </section>
-          <p className="text-[13px] text-mute">Eine Einstufung (12 Minuten) kommt später. Konto und Sync über Geräte kommen mit der Anmeldung.</p>
+          <p className="text-[13px] text-mute">Eine Einstufung (12 Minuten) kommt später. Im Profil kannst du dich anmelden, dann ist dein Fortschritt auf allen Geräten gleich.</p>
           <div className="mt-auto flex gap-2.5 pt-4"><Secondary onClick={() => go(3)}>Zurück</Secondary><Primary className="flex-1" onClick={finish}>Zu Heute <Icon name="play" size={16} /></Primary></div>
         </>
       )}

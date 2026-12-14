@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { WordTipProvider } from "@/components/Words";
+import { SyncStarter } from "@/components/SyncStarter";
 
 export const metadata: Metadata = {
   title: { default: "B1 Praxis", template: "%s · B1 Praxis" },
@@ -15,7 +16,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="de" suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
-      <body><WordTipProvider>{children}</WordTipProvider></body>
+      <body><SyncStarter /><WordTipProvider>{children}</WordTipProvider></body>
     </html>
   );
 }

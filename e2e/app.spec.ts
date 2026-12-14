@@ -96,6 +96,15 @@ test("Bibliothek: search, lesson, flashcards", async ({ page }) => {
   await expect(page.getByText(/2 von 30/)).toBeVisible();
 });
 
+test("Profil: account sign-in form is offered", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/profil/");
+  await expect(page.getByRole("heading", { name: "Konto" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Anmeldelink senden" })).toBeDisabled();
+  await page.getByLabel("E-Mail").fill("test@example.com");
+  await expect(page.getByRole("button", { name: "Anmeldelink senden" })).toBeEnabled();
+});
+
 test("Profil: dark mode persists across reload", async ({ page }) => {
   await onboard(page);
   await page.goto("/profil/");

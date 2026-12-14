@@ -11,7 +11,7 @@ The new app from the plan doc "B1 Praxis redesign plan": four places (Heute, Ler
 - Bibliothek: search (German or English), A1/A2/B1 in 186 lessons of 30 words, each word with 3 meanings, synonyms, 3 practice sentences and audio; flashcards with spaced repetition (lesson and due)
 - Profil: voice, speed, English, dark mode, reset
 - Every German word in texts is tappable (double-tap on phone, triple-click on computer)
-- Progress is saved on the device (localStorage). Accounts and sync come with Supabase.
+- Progress is saved on the device and, after sign-in (email link, Supabase Auth), synced to the account: table `public.user_progress`, one row per learner, Row Level Security so only the owner can read or write it. Device and cloud are merged on sign-in (newest attempt wins).
 
 ## Run
 ```
