@@ -14,8 +14,8 @@ async function onboard(page: Page) {
   await page.waitForURL("**/willkommen/");
   await page.getByRole("button", { name: /Los geht/ }).click();
   await page.getByLabel(/Vorname/).fill("Jahid");
-  await page.getByRole("button", { name: "Weiter" }).click();
-  await page.getByRole("button", { name: "Weiter" }).click();
+  await page.getByRole("button", { name: /^Weiter/ }).click();
+  await page.getByRole("button", { name: /^Weiter/ }).click();
   await page.getByRole("button", { name: /Zu Heute/ }).click();
   await page.waitForURL((u) => u.pathname === "/");
 }
@@ -29,6 +29,15 @@ test("onboarding leads to Heute with one start action", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Jahid");
   await expect(page.getByRole("heading", { name: "Strategie Teil 1" })).toBeVisible();
   await expect(page.getByRole("link", { name: /Starten/ })).toBeVisible();
+  await noOverflow(page);
+});
+
+test("onboarding shows English under German by default", async ({ page }) => {
+  await page.goto("/willkommen/");
+  await expect(page.getByText("Pass the ÖSD B1, step by step.")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Los geht.s Let.s start/ })).toBeVisible();
+  await page.getByRole("button", { name: /Los geht/ }).click();
+  await expect(page.getByText("Step 2 of 4")).toBeVisible();
   await noOverflow(page);
 });
 

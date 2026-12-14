@@ -77,7 +77,7 @@ export function Profil() {
         <div className="flex gap-2">{([["m", "Männlich"], ["f", "Weiblich"]] as const).map(([v, l]) => <Chip key={v} on={settings.voice === v} onClick={() => { setSettings({ voice: v }); speak("Guten Tag. So klingt meine Stimme.", { ...settings, voice: v }); }}>{l}</Chip>)}</div>
       </Row>
       <Row t="Tempo der Stimme"><div className="flex gap-2">{[0.75, 0.85, 0.95].map((r) => <Chip key={r} on={settings.rate === r} onClick={() => setSettings({ rate: r })}>{String(r).replace(".", ",")}</Chip>)}</div></Row>
-      <Row t="Englisch unter Texten" s="Übersetzungen bei Strategien und Übungssätzen"><Toggle label="Englisch unter Texten" on={settings.showEn} onChange={() => setSettings({ showEn: !settings.showEn })} /></Row>
+      <Row t="Englisch unter Texten" s="Englische Übersetzung unter deutschen Texten · An als Standard"><Toggle label="Englisch unter Texten" on={settings.showEn} onChange={() => setSettings({ showEn: !settings.showEn })} /></Row>
       <Row t="Dunkles Design"><Toggle label="Dunkles Design" on={settings.dark} onChange={() => setSettings({ dark: !settings.dark })} /></Row>
       <Account />
       <Row t="Fortschritt löschen" s="Setzt alles auf diesem Gerät zurück.">
