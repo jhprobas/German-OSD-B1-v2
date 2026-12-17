@@ -51,3 +51,22 @@ export const HOEREN_STRATEGIES: Strategy[] = [
       ["Die Moderatorin fragt nur. Ihre Fragen sind selten die Antwort.", "The host only asks. Their questions are rarely the answer."]],
     trap: ["Ein Sprecher wiederholt das Argument eines anderen, ist aber nicht derselben Meinung.", "A speaker repeats another's argument but doesn't share the opinion."] },
 ];
+
+// Strategy cards for Schreiben, Stufe 1.
+export const SCHREIBEN_STRATEGIES: Strategy[] = [
+  { teil: 1, title: "E-Mail an einen Freund", format: "ca. 80 Wörter, 3 Inhaltspunkte, ca. 20 Minuten",
+    steps: [["Markiere die drei Inhaltspunkte. Schreibe zu jedem Punkt mindestens zwei Sätze.", "Mark the three content points. Write at least two sentences for each."],
+      ["Aufbau: Anrede, Einleitung, die drei Punkte in der Reihenfolge der Aufgabe, Schluss, Gruß.", "Structure: greeting, opening, the three points in the order given, closing, sign-off."],
+      ["Schreibe du-Form und freundlich: Liebe/Lieber …, vielen Dank für …, Liebe Grüße.", "Use the du-form and a friendly tone."]],
+    trap: ["Ein Inhaltspunkt fehlt oder die Reihenfolge ist anders. Das kostet Punkte.", "A content point is missing or in a different order. That costs points."] },
+  { teil: 2, title: "Meinung im Gästebuch", format: "ca. 80 Wörter, Meinung zu einem Beitrag, ca. 25 Minuten",
+    steps: [["Lies den Beitrag und entscheide: Ich bin dafür, dagegen oder teilweise dafür.", "Read the post and decide: for, against, or partly for."],
+      ["Aufbau: Meinung sagen, Grund mit weil, Beispiel aus deinem Leben, kurzer Schluss.", "Structure: opinion, reason with weil, an example from your life, short ending."],
+      ["Beziehe dich auf die Person: Hallo Bernd, ich bin (nicht) deiner Meinung, weil …", "Refer to the person: Hallo Bernd, I (don't) agree because …"]],
+    trap: ["Nur Meinung ohne Begründung. Gib immer einen Grund und ein Beispiel.", "An opinion without a reason. Always give a reason and an example."] },
+  { teil: 3, title: "Formelle E-Mail", format: "ca. 40 Wörter, 2 Inhaltspunkte, ca. 15 Minuten",
+    steps: [["Formell: Sehr geehrte Frau … / Sehr geehrter Herr …, und Sie-Form.", "Formal: Sehr geehrte/r …, and the Sie-form."],
+      ["Beide Punkte beantworten, jeweils ein bis zwei Sätze. Höflich bleiben: Leider …, Könnten Sie …?", "Answer both points in one or two sentences. Stay polite."],
+      ["Schluss immer: Mit freundlichen Grüßen und dein Name.", "Always end with Mit freundlichen Grüßen and your name."]],
+    trap: ["Zu kurz oder zu lang, oder du-Form im formellen Text.", "Too short or too long, or the du-form in a formal text."] },
+];

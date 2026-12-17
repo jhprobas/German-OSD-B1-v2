@@ -28,7 +28,7 @@ export function Pruefungen({ sets }: { sets: SetLite[] }) {
   const rows = sets.map((s) => ({ s, l: lesenOf(attempts, s.id), hh: hoerenOf(attempts, s.id) })).filter(({ l }) => f === "alle" || (f === "offen" ? l.done < 5 : l.pts != null && l.pts < PASS));
   return (
     <>
-      <PageHead title="Prüfungen" sub="20 Übungssätze im ÖSD-Format. Lesen und Hören sind da; Schreiben und Sprechen folgen." />
+      <PageHead title="Prüfungen" sub="20 Übungssätze im ÖSD-Format. Lesen, Hören und Schreiben sind da; Sprechen folgt." />
       <section className="mb-5 flex flex-col gap-2 rounded-[20px] bg-ink p-5 text-paper md:flex-row md:items-center md:gap-6 md:p-7">
         <div className="flex-1"><div className="text-[13px] opacity-80">Stufe 4 · Generalprobe</div><h2 className="mt-0.5 font-serif text-2xl leading-tight font-semibold md:text-[28px]">Offizieller Modellsatz</h2><p className="mt-1 text-sm opacity-85">Lesen und Hören mit Original-Aufnahmen. Am besten erst nach Stufe 3.</p></div>
         <Link href="/pruefungen/1/" className="flex min-h-12 items-center justify-center rounded-[14px] bg-paper px-6 font-semibold text-ink">Öffnen</Link>
@@ -57,6 +57,8 @@ export function SetDetail({ set }: { set: SetLite }) {
   const l = lesenOf(attempts, set.id);
   const firstOpen = set.parts.find((p) => !attempts[`L-${set.id}-${p.n}`]?.done)?.n ?? 1;
   const hr = hoerenOf(attempts, set.id);
+  const wr = { done: [1, 2, 3].filter((t) => attempts[`S-${set.id}-${t}`]?.done).length };
+  const wFirst = set.schreiben.find((p) => !attempts[`S-${set.id}-${p.n}`]?.done)?.n ?? 1;
   const hFirst = set.hoeren.find((p) => !attempts[`H-${set.id}-${p.n}`]?.done)?.n ?? 1;
   return (
     <>
@@ -97,12 +99,26 @@ export function SetDetail({ set }: { set: SetLite }) {
               </Link></li>); })}
           </ol>
         </Card>
-        {[["3", "Schreiben", "60 Min. · 3 Texte"], ["4", "Sprechen", "ca. 15 Min. · zu zweit"]].map(([n, m, t]) => (
-          <Card key={m} className="flex flex-col gap-2 bg-fog">
-            <div className="flex items-start gap-3.5"><span className="flex size-10 items-center justify-center rounded-[10px] bg-card font-serif text-xl font-semibold">{n}</span><div><h2 className="text-lg font-semibold">{m}</h2><p className="text-[13px] text-mute">{t}</p></div></div>
-            <p className="text-sm text-ink-2">Kommt in der nächsten Version von 2.0. Bis dahin in Version 1.2.1 üben.</p>
-          </Card>
-        ))}
+        <Card className="flex flex-col gap-3">
+          <div className="flex items-start gap-3.5">
+            <span className="flex size-10 items-center justify-center rounded-[10px] bg-mark font-serif text-xl font-semibold">3</span>
+            <div className="flex-1"><h2 className="text-lg font-semibold">Schreiben</h2><p className="text-[13px] text-mute">60 Min. · 3 Texte · Selbstcheck mit Mustertext</p></div>
+          </div>
+          {h && wr.done > 0 && <Bar value={(wr.done / 3) * 100} label={`${wr.done} von 3 Texten geschrieben`} h={6} />}
+          <Primary href={`/ueben/schreiben/${set.id}/${wFirst}/`}>{h && wr.done === 3 ? "Wiederholen" : h && wr.done ? `Weiter mit Text ${wFirst}` : "Mit Text 1 beginnen"}</Primary>
+          <ol className="divide-y divide-line border-t border-line">
+            {set.schreiben.map((p) => { const a = attempts[`S-${set.id}-${p.n}`]; return (
+              <li key={p.n}><Link href={`/ueben/schreiben/${set.id}/${p.n}/`} className="flex items-center gap-3 py-2.5 hover:bg-fog">
+                <span className="flex size-8 flex-none items-center justify-center rounded-lg border border-line text-sm">{p.n}</span>
+                <span className="min-w-0 flex-1"><span className="block text-[15px]">{p.title}</span><span className="block text-[13px] text-mute">ca. {p.words} Wörter · {p.time} Min.</span></span>
+                {h && a?.done && <span className="text-sm font-semibold tabular-nums">{a.correct}/{a.total}</span>}
+              </Link></li>); })}
+          </ol>
+        </Card>
+        <Card className="flex flex-col gap-2 bg-fog">
+          <div className="flex items-start gap-3.5"><span className="flex size-10 items-center justify-center rounded-[10px] bg-card font-serif text-xl font-semibold">4</span><div><h2 className="text-lg font-semibold">Sprechen</h2><p className="text-[13px] text-mute">ca. 15 Min. · zu zweit</p></div></div>
+          <p className="text-sm text-ink-2">Kommt in der nächsten Version von 2.0. Bis dahin in Version 1.2.1 üben.</p>
+        </Card>
       </div>
     </>
   );

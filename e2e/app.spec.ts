@@ -187,7 +187,32 @@ test("Konjugation: rules, verb tabs and a quiz that shows the rule after each an
   await expect(page.getByText(/\d+ von 10/)).toBeVisible();
 });
 
-for (const path of ["/", "/bibliothek/konjugation/", "/ueben/konjugation/alle/", "/lernpfad/hoeren-strategie/2/", "/lernpfad/", "/pruefungen/", "/pruefungen/2/", "/bibliothek/", "/bibliothek/B1/1/", "/ueben/lesen/2/2/", "/ueben/hoeren/1/1/", "/ueben/hoeren/2/4/", "/profil/", "/lernpfad/strategie/1/"]) {
+test("Schreiben: write, tick the points, self-check and compare with the model", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/ueben/schreiben/2/3/");
+  await expect(page.getByRole("button", { name: "Prüfen" })).toBeDisabled();
+  await page.getByRole("button", { name: /Bausteine/ }).click();
+  await page.getByRole("button", { name: /Sehr geehrter Herr/ }).click();
+  await page.getByLabel("Dein Text").pressSequentially(" vielen Dank für Ihre Nachricht. Leider kann ich am Donnerstag nicht kommen, weil ich arbeite. Es tut mir leid. Mit freundlichen Grüßen");
+  await page.getByRole("checkbox").first().check();
+  await page.getByRole("button", { name: "Prüfen" }).click();
+  await expect(page.getByRole("heading", { name: /\d+ von \d+/ })).toBeVisible();
+  await expect(page.getByText("Mustertext")).toBeVisible();
+  await page.getByRole("button", { name: "Text überarbeiten" }).click();
+  await expect(page.getByLabel("Dein Text")).toHaveValue(/Leider kann ich/);
+});
+
+test("Lernpfad: Schreiben tab and Prüfungen set page offer Schreiben", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/lernpfad/");
+  await page.getByRole("tab", { name: "Schreiben" }).click();
+  await expect(page.getByText("Strategie Teil 1").first()).toBeVisible();
+  await page.goto("/pruefungen/2/");
+  await expect(page.getByRole("heading", { name: "Schreiben" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Formelle E-Mail/ })).toBeVisible();
+});
+
+for (const path of ["/", "/ueben/schreiben/2/1/", "/ueben/schreiben/2/2/", "/lernpfad/schreiben-strategie/1/", "/bibliothek/konjugation/", "/ueben/konjugation/alle/", "/lernpfad/hoeren-strategie/2/", "/lernpfad/", "/pruefungen/", "/pruefungen/2/", "/bibliothek/", "/bibliothek/B1/1/", "/ueben/lesen/2/2/", "/ueben/hoeren/1/1/", "/ueben/hoeren/2/4/", "/profil/", "/lernpfad/strategie/1/"]) {
   test(`accessibility and layout ${path}`, async ({ page }) => {
     await onboard(page);
     await page.goto(path);

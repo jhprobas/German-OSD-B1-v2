@@ -26,3 +26,9 @@ export type HoerenPart = {
   items: HItem[]; transcript: string[];
   tts?: { reps: number; lines: [string, string, string][] }[];
 };
+
+export type SchreibenTask = {
+  n: number; title: string; words: number; time: number; formal: boolean; task: string;
+  post?: { who: string; when: string; text: string };
+  points: string[]; hint: string; chips: string[]; checks: [string, string[]][]; model: string;
+};

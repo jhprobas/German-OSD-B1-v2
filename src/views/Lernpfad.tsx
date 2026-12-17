@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useStore, useHydrated } from "@/lib/store";
-import { lesenPath, hoerenPath, currentStufe, type SetLite, type Unit } from "@/lib/path";
+import { lesenPath, hoerenPath, schreibenPath, currentStufe, type SetLite, type Unit } from "@/lib/path";
 import { Icon } from "@/components/Icon";
 import { PageHead } from "@/components/Shell";
 import { Primary, Skeleton } from "@/components/ui";
@@ -41,7 +41,8 @@ export function Lernpfad({ sets }: { sets: SetLite[] }) {
   const [mod, setMod] = useState(0);
   const lesen = useMemo(() => lesenPath(attempts, strategies, sets), [attempts, strategies, sets]);
   const hoeren = useMemo(() => hoerenPath(attempts, strategies), [attempts, strategies]);
-  const units = mod === 1 ? hoeren : lesen;
+  const schreiben = useMemo(() => schreibenPath(attempts, strategies), [attempts, strategies]);
+  const units = [lesen, hoeren, schreiben][mod] ?? lesen;
   const cur = currentStufe(units);
   const [views, setViews] = useState<Record<number, number>>({});
   const view = views[mod] ?? null, setView = (n: number) => setViews((v) => ({ ...v, [mod]: n }));
@@ -58,7 +59,7 @@ export function Lernpfad({ sets }: { sets: SetLite[] }) {
           <button key={m} role="tab" aria-selected={mod === i} onClick={() => setMod(i)} className={`-mb-px border-b-2 py-2.5 text-[15px] ${mod === i ? "border-ink font-semibold" : "border-transparent text-mute"}`}>{m}</button>
         ))}
       </div>
-      {mod > 1 ? (
+      {mod > 2 ? (
         <section className="rounded-[20px] bg-fog p-5">
           <h2 className="text-lg font-semibold">{MODS[mod]} kommt als Nächstes</h2>
           <p className="mt-1 text-[15px] text-ink-2">Der Pfad ist geplant: Grundlagen, Teil für Teil, Unter Zeit, Generalprobe. Bis dahin kannst du {MODS[mod]} in Version 1.2.1 üben.</p>

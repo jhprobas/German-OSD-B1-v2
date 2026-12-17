@@ -68,6 +68,19 @@ const hoeren = data.sets.map((s, i) => s.hoeren.map((h, j) => {
 }));
 out(path.join(root, 'src/content/hoeren.json'), hoeren);
 
+// Schreiben: 3 tasks per set (informal e-mail, opinion post, formal e-mail), each with Inhaltspunkte, checks and a model text.
+const STask = z.object({
+  n: z.number().int().min(1).max(3), title: z.string(), words: z.number(), time: z.number(), formal: z.boolean(), task: z.string(),
+  post: z.object({ who: z.string(), when: z.string(), text: z.string() }).optional(),
+  points: z.array(z.string()).min(2), hint: z.string(), chips: z.array(z.string()).min(5),
+  checks: z.array(z.tuple([z.string(), z.array(z.string()).min(1)])).min(3), model: z.string().min(80),
+});
+const schreiben = data.sets.map((s, i) => z.array(STask).length(3).parse(s.schreiben).map((t) => {
+  if (t.n === 2 && !t.post) throw new Error(`Set ${i + 1} Schreiben Teil 2 needs the guestbook post`);
+  return t;
+}));
+out(path.join(root, 'src/content/schreiben.json'), schreiben);
+
 
 // Word lessons: 30 words each, in textbook order per level (same order as 1.x).
 const LSZ = 30, levels = ['A1', 'A2', 'B1'];
@@ -96,4 +109,4 @@ for (const lv of levels) lessons[lv].forEach((ks, i) => ks.forEach((k) => { less
 out(path.join(root, 'public/content/lookup.json'), { v: 1, words: lookup, fw: FW, lessonOf });
 
 const counts = Object.fromEntries(levels.map((lv) => [lv, lessons[lv].length]));
-console.log(`content ok: 20 sets, 80 Hören parts, ${Object.keys(words).length} words, lessons ${JSON.stringify(counts)}, lookup ${Object.keys(lookup).length}`);
+console.log(`content ok: 20 sets, 60 Schreiben tasks, 80 Hören parts, ${Object.keys(words).length} words, lessons ${JSON.stringify(counts)}, lookup ${Object.keys(lookup).length}`);

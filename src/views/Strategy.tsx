@@ -1,18 +1,19 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { STRATEGIES, HOEREN_STRATEGIES } from "@/lib/strategies";
+import { STRATEGIES, HOEREN_STRATEGIES, SCHREIBEN_STRATEGIES } from "@/lib/strategies";
 import { useStore } from "@/lib/store";
 import { De } from "@/components/Words";
 import { FocusBar, Primary } from "@/components/ui";
 
-export function StrategyCard({ teil, mod = "lesen" }: { teil: number; mod?: "lesen" | "hoeren" }) {
-  const hoeren = mod === "hoeren", list = hoeren ? HOEREN_STRATEGIES : STRATEGIES, last = list.length, base = hoeren ? "/lernpfad/hoeren-strategie/" : "/lernpfad/strategie/";
+export function StrategyCard({ teil, mod = "lesen" }: { teil: number; mod?: "lesen" | "hoeren" | "schreiben" }) {
+  const list = { lesen: STRATEGIES, hoeren: HOEREN_STRATEGIES, schreiben: SCHREIBEN_STRATEGIES }[mod], last = list.length;
+  const base = { lesen: "/lernpfad/strategie/", hoeren: "/lernpfad/hoeren-strategie/", schreiben: "/lernpfad/schreiben-strategie/" }[mod], name = { lesen: "Lesen", hoeren: "Hören", schreiben: "Schreiben" }[mod];
   const s = list[teil - 1]; const router = useRouter();
   const { seeStrategy, settings } = useStore();
   const done = () => { seeStrategy(`${mod}-${teil}`); router.push(teil < last ? `${base}${teil + 1}/` : "/lernpfad/"); };
   return (
     <>
-      <FocusBar close="/lernpfad/" title={`Strategie · ${hoeren ? "Hören" : "Lesen"} Teil ${teil}`} sub={`Stufe 1 · Karte ${teil} von ${last}`} />
+      <FocusBar close="/lernpfad/" title={`Strategie · ${name} Teil ${teil}`} sub={`Stufe 1 · Karte ${teil} von ${last}`} />
       <main className="mx-auto flex w-full max-w-[640px] flex-1 flex-col gap-5 px-5 py-6 md:py-10">
         <div className="text-sm text-mute">{s.format}</div>
         <h1 className="font-serif text-[32px] leading-tight font-semibold md:text-[40px]">{s.title}</h1>

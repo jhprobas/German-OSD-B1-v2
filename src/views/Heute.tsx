@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useStore, useHydrated, useNow } from "@/lib/store";
-import { lesenPath, hoerenPath, nextUnit, currentStufe, lesenPoints, hoerenPoints, type SetLite } from "@/lib/path";
+import { lesenPath, hoerenPath, schreibenPath, nextUnit, currentStufe, lesenPoints, hoerenPoints, schreibenPoints, type SetLite } from "@/lib/path";
 import { daysUntil, greeting, shortDate } from "@/lib/dates";
 import { Icon } from "@/components/Icon";
 import { Bar, Card, Secondary, Segments, Skeleton } from "@/components/ui";
@@ -19,23 +19,29 @@ export function Heute({ sets, lessons }: { sets: SetLite[]; lessons: Record<Leve
   const now = useNow();
   const lesenUnits = useMemo(() => lesenPath(attempts, strategies, sets), [attempts, strategies, sets]);
   const hoerenUnits = useMemo(() => hoerenPath(attempts, strategies), [attempts, strategies]);
+  const schreibenUnits = useMemo(() => schreibenPath(attempts, strategies), [attempts, strategies]);
   if (!h || !profile.onboarded) return <div className="space-y-4"><Skeleton h={60} /><Skeleton h={220} /><Skeleton h={180} /></div>;
 
-  const lp = lesenPoints(attempts), hp = hoerenPoints(attempts);
-  // Today's focus is the weaker module; on a tie it alternates by day, so both stay in rotation.
+  const lp = lesenPoints(attempts), hp = hoerenPoints(attempts), wp = schreibenPoints(attempts);
+  // Today's focus is the weakest module that still has a next step; ties rotate by day, and a new account starts with Lesen.
   const dayNo = Math.floor(now / 86400000);
-  const lNext = nextUnit(lesenUnits), hNext = nextUnit(hoerenUnits);
-  const hFirst = hNext && (!lNext || (hp ?? 0) < (lp ?? 0) || ((hp ?? 0) === (lp ?? 0) && lp != null && dayNo % 2 === 1));
-  const focus = hFirst ? "Hören" : "Lesen", other = hFirst ? "Lesen" : "Hören";
-  const next = hFirst ? hNext : lNext, after = hFirst ? lNext : hNext;
+  const mods = [
+    { m: "Lesen", p: lp, units: lesenUnits }, { m: "Hören", p: hp, units: hoerenUnits }, { m: "Schreiben", p: wp, units: schreibenUnits },
+  ].map((x) => ({ ...x, next: nextUnit(x.units) })).filter((x) => x.next);
+  const low = mods.length ? Math.min(...mods.map((x) => x.p ?? 0)) : 0;
+  const tied = mods.filter((x) => (x.p ?? 0) === low);
+  const focusMod = tied.length ? tied[lp == null ? 0 : dayNo % tied.length] : null;
+  const next = focusMod?.next ?? null, focus = focusMod?.m ?? "Lesen";
+  const after = mods.find((x) => x !== focusMod && (x.p ?? 0) === Math.min(...mods.filter((y) => y !== focusMod).map((y) => y.p ?? 0)));
+  const other = after?.m ?? "";
   const due = Object.values(srs).filter((x) => x.due <= now).length;
   // Next word lesson: first lesson (A1 → A2 → B1) with a word not yet seen.
   let nl: { lv: Level; n: number; words: string[] } | null = null;
   for (const lv of ["A1", "A2", "B1"] as Level[]) { const i = lessons[lv].findIndex((ks) => ks.some((k) => !srs[k])); if (i >= 0) { nl = { lv, n: i + 1, words: lessons[lv][i].slice(0, 4) }; break; } }
   const streak = (() => { let c = 0; const d = new Date(); for (;;) { const k = d.toISOString().slice(0, 10); if (days.includes(k)) { c++; d.setDate(d.getDate() - 1); } else break; } return c; })();
-  const last = [...history].reverse().find((x) => /^[LH]-/.test(x.key));
+  const last = [...history].reverse().find((x) => /^[LHS]-/.test(x.key));
   const mins = profile.minutes;
-  const lesenSteps = lesenUnits.filter((u) => u.done).length, hoerenSteps = hoerenUnits.filter((u) => u.done).length;
+  const lesenSteps = lesenUnits.filter((u) => u.done).length, hoerenSteps = hoerenUnits.filter((u) => u.done).length, schreibenSteps = schreibenUnits.filter((u) => u.done).length;
 
   return (
     <div className="flex flex-col gap-5">
@@ -69,7 +75,7 @@ export function Heute({ sets, lessons }: { sets: SetLite[]; lessons: Record<Leve
         <Card>
           <div className="flex items-baseline justify-between"><h2 className="text-base font-semibold md:text-lg">Bereitschaft</h2><span className="text-xs text-mute md:text-[13px]">Punkte · bestanden ab 60</span></div>
           <div className="mt-3 flex flex-col gap-3">
-            {[{ m: "Lesen", p: lp }, { m: "Hören", p: hp }, { m: "Schreiben", p: null }, { m: "Sprechen", p: null }].map(({ m, p }) => (
+            {[{ m: "Lesen", p: lp }, { m: "Hören", p: hp }, { m: "Schreiben", p: wp }, { m: "Sprechen", p: null }].map(({ m, p }) => (
               <div key={m} className="grid grid-cols-[84px_minmax(0,1fr)_56px] items-center gap-3 md:grid-cols-[100px_minmax(0,1fr)_56px]">
                 <span className="text-sm font-medium md:text-[15px]">{m}</span>
                 <Bar value={p ?? 0} pass={60} label={p == null ? `${m}: noch keine Daten` : `${m}: ${p} Punkte`} />
@@ -78,7 +84,7 @@ export function Heute({ sets, lessons }: { sets: SetLite[]; lessons: Record<Leve
             ))}
           </div>
           <p className="mt-3 text-[13px] text-ink-2 md:text-sm">
-            {lp == null ? "Nach deiner ersten Lesen-Übung siehst du hier deine Punkte." : lp >= 60 ? `Lesen liegt ${lp - 60} Punkte über der Linie.` : `Lesen braucht noch ${60 - lp} Punkte.`} {lp == null ? "" : hp == null ? " Hören: noch keine Übung." : hp >= 60 ? ` Hören liegt ${hp - 60} Punkte über der Linie.` : ` Hören braucht noch ${60 - hp} Punkte.`} Schreiben und Sprechen kommen als Nächstes; bis dahin in 1.2.1 üben.
+            {lp == null ? "Nach deiner ersten Lesen-Übung siehst du hier deine Punkte." : lp >= 60 ? `Lesen liegt ${lp - 60} Punkte über der Linie.` : `Lesen braucht noch ${60 - lp} Punkte.`} {lp == null ? "" : hp == null ? " Hören: noch keine Übung." : hp >= 60 ? ` Hören liegt ${hp - 60} Punkte über der Linie.` : ` Hören braucht noch ${60 - hp} Punkte.`} {wp == null ? "" : " Schreiben: Kriterien erfüllt (Selbstcheck)."} Sprechen kommt als Nächstes; bis dahin in 1.2.1 üben.
           </p>
         </Card>
         <Card className="flex flex-col gap-2.5">
@@ -92,14 +98,14 @@ export function Heute({ sets, lessons }: { sets: SetLite[]; lessons: Record<Leve
       <Card className="flex flex-col gap-4">
         <div className="flex items-center justify-between"><h2 className="text-base font-semibold md:text-lg">Dein Weg</h2><Link href="/lernpfad/" className="text-sm font-semibold underline-offset-4 hover:underline">Lernpfad öffnen</Link></div>
         <div className="grid grid-cols-2 gap-5 md:grid-cols-4">
-          {[{ m: "Lesen", s: currentStufe(lesenUnits), t: `${lesenSteps} von ${lesenUnits.length} Schritten` }, { m: "Hören", s: currentStufe(hoerenUnits), t: `${hoerenSteps} von ${hoerenUnits.length} Schritten` }, { m: "Schreiben", s: 0, t: "bald" }, { m: "Sprechen", s: 0, t: "bald" }].map((x) => (
+          {[{ m: "Lesen", s: currentStufe(lesenUnits), t: `${lesenSteps} von ${lesenUnits.length} Schritten` }, { m: "Hören", s: currentStufe(hoerenUnits), t: `${hoerenSteps} von ${hoerenUnits.length} Schritten` }, { m: "Schreiben", s: currentStufe(schreibenUnits), t: `${schreibenSteps} von ${schreibenUnits.length} Schritten` }, { m: "Sprechen", s: 0, t: "bald" }].map((x) => (
             <div key={x.m} className="flex flex-col gap-2"><span className="text-[15px] font-semibold">{x.m}</span><Segments n={x.s} /><span className="text-[13px] text-mute">{x.s ? `Stufe ${x.s} · ${x.t}` : x.t}</span></div>
           ))}
         </div>
       </Card>
       {last && (
         <div className="flex items-center justify-between px-1 text-sm text-mute">
-          <span>Zuletzt: {sets[Number(last.key.split("-")[1]) - 1]?.name} · {last.key.startsWith("H") ? "Hören" : "Lesen"} Teil {last.key.split("-")[2]} · {last.correct} von {last.total} richtig</span>
+          <span>Zuletzt: {sets[Number(last.key.split("-")[1]) - 1]?.name} · {last.key.startsWith("H") ? "Hören" : last.key.startsWith("S") ? "Schreiben" : "Lesen"} Teil {last.key.split("-")[2]} · {last.correct} von {last.total} {last.key.startsWith("S") ? "Kriterien" : "richtig"}</span>
         </div>
       )}
       <p className="text-[13px] text-mute">Tipp: Jedes deutsche Wort zeigt seine Bedeutung. Handy: 2× tippen. Computer: 3× klicken.</p>

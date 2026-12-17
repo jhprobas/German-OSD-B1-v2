@@ -2,7 +2,7 @@
 import type { Attempt } from "./store";
 import { points30, PASS } from "./conv";
 
-export type SetLite = { id: number; name: string; official: boolean; parts: { n: number; title: string; items: number; time: number }[]; hoeren: { n: number; title: string; items: number; audio: boolean }[] };
+export type SetLite = { id: number; name: string; official: boolean; parts: { n: number; title: string; items: number; time: number }[]; hoeren: { n: number; title: string; items: number; audio: boolean }[]; schreiben: { n: number; title: string; words: number; time: number }[] };
 export type Unit = { id: string; stufe: 1 | 2 | 3 | 4; title: string; sub: string; done: boolean; locked: boolean; href: string; minutes: number; lockReason?: string };
 
 const pct = (a?: Attempt) => (a && a.done && a.total ? a.correct / a.total : 0);
@@ -103,4 +103,43 @@ export function hoerenPoints(attempts: Record<string, Attempt>) {
     c += best * n;
   });
   return any ? points30(c) : null;
+}
+
+// ---------- Schreiben: attempts keyed S-<set>-<teil>; correct/total = criteria met (self-check, not a mark) ----------
+export const SCHREIBEN_TITLES = ["E-Mail an einen Freund", "Meinung im Gästebuch", "Formelle E-Mail"];
+const S_MIN = [20, 25, 15];
+export const S_OK = 0.75; // share of criteria needed for a Teil to count as done
+const sPct = (attempts: Record<string, Attempt>, s: number, t: number) => pct(attempts[`S-${s}-${t}`]);
+export const bestSPart = (attempts: Record<string, Attempt>, teil: number) => { let b = 0; for (let s = 2; s <= 20; s++) b = Math.max(b, sPct(attempts, s, teil)); return b; };
+export const nextSSetFor = (attempts: Record<string, Attempt>, teil: number) => {
+  for (let s = 2; s <= 20; s++) if (!attempts[`S-${s}-${teil}`]?.done) return s;
+  let w = 2, ws = 2;
+  for (let s = 2; s <= 20; s++) { const p = sPct(attempts, s, teil); if (p < ws) { ws = p; w = s; } }
+  return w;
+};
+
+export function schreibenPath(attempts: Record<string, Attempt>, strategies: Record<string, true>): Unit[] {
+  const units: Unit[] = [];
+  SCHREIBEN_TITLES.forEach((t, i) => units.push({ id: `w1-${i + 1}`, stufe: 1, title: `Strategie Teil ${i + 1}`, sub: t, done: !!strategies[`schreiben-${i + 1}`], locked: false, href: `/lernpfad/schreiben-strategie/${i + 1}/`, minutes: 2 }));
+  let prevDone = units.every((u) => u.done);
+  [1, 2, 3].forEach((teil) => {
+    const done = bestSPart(attempts, teil) >= S_OK, set = nextSSetFor(attempts, teil);
+    units.push({ id: `w2-${teil}`, stufe: 2, title: `Teil ${teil} · ${SCHREIBEN_TITLES[teil - 1]}`, sub: `Satz ${set} · ca. ${S_MIN[teil - 1]} Min.`, done, locked: !prevDone, lockReason: teil === 1 ? "Öffnet sich nach den Strategiekarten" : `Öffnet sich nach Teil ${teil - 1}`, href: `/ueben/schreiben/${set}/${teil}/`, minutes: S_MIN[teil - 1] });
+    prevDone = done;
+  });
+  const s2 = units.filter((u) => u.stufe === 2).every((u) => u.done);
+  const full = (s: number) => [1, 2, 3].every((t) => attempts[`S-${s}-${t}`]?.done);
+  const fullOk = (s: number) => [1, 2, 3].every((t) => sPct(attempts, s, t) >= S_OK);
+  let s3set = 2; for (let s = 2; s <= 20; s++) if (!full(s)) { s3set = s; break; }
+  const s3done = Array.from({ length: 19 }, (_, i) => i + 2).filter((s) => full(s) && fullOk(s)).length >= 2;
+  units.push({ id: "w3", stufe: 3, title: "Alle drei Texte, 60 Minuten", sub: "Zweimal alle Kriterien schaffen", done: s3done, locked: !s2, lockReason: "Öffnet sich nach Stufe 2", href: `/pruefungen/${s3set}/`, minutes: 60 });
+  units.push({ id: "w4", stufe: 4, title: "Generalprobe: Modellsatz", sub: "Offizieller Satz, alle 3 Texte", done: full(1) && fullOk(1), locked: !s3done, lockReason: "Öffnet sich nach Stufe 3", href: "/pruefungen/1/", minutes: 60 });
+  return units;
+}
+
+/** Schreiben readiness: share of criteria met (best per Teil, weighted 1:1:1), shown on the same 0–100 scale. It is a self-check, not an ÖSD mark. */
+export function schreibenPoints(attempts: Record<string, Attempt>) {
+  let any = false, c = 0;
+  [1, 2, 3].forEach((t) => { let b = 0; for (let s = 1; s <= 20; s++) { const a = attempts[`S-${s}-${t}`]; if (a?.done && a.total) { any = true; b = Math.max(b, a.correct / a.total); } } c += b; });
+  return any ? Math.round((c / 3) * 100) : null;
 }
