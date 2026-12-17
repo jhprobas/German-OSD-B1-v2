@@ -28,7 +28,7 @@ export function Pruefungen({ sets }: { sets: SetLite[] }) {
   const rows = sets.map((s) => ({ s, l: lesenOf(attempts, s.id), hh: hoerenOf(attempts, s.id) })).filter(({ l }) => f === "alle" || (f === "offen" ? l.done < 5 : l.pts != null && l.pts < PASS));
   return (
     <>
-      <PageHead title="Prüfungen" sub="20 Übungssätze im ÖSD-Format. Lesen, Hören und Schreiben sind da; Sprechen folgt." />
+      <PageHead title="Prüfungen" sub="20 Übungssätze im ÖSD-Format. Alle vier Module sind da." />
       <section className="mb-5 flex flex-col gap-2 rounded-[20px] bg-ink p-5 text-paper md:flex-row md:items-center md:gap-6 md:p-7">
         <div className="flex-1"><div className="text-[13px] opacity-80">Stufe 4 · Generalprobe</div><h2 className="mt-0.5 font-serif text-2xl leading-tight font-semibold md:text-[28px]">Offizieller Modellsatz</h2><p className="mt-1 text-sm opacity-85">Lesen und Hören mit Original-Aufnahmen. Am besten erst nach Stufe 3.</p></div>
         <Link href="/pruefungen/1/" className="flex min-h-12 items-center justify-center rounded-[14px] bg-paper px-6 font-semibold text-ink">Öffnen</Link>
@@ -115,9 +115,14 @@ export function SetDetail({ set }: { set: SetLite }) {
               </Link></li>); })}
           </ol>
         </Card>
-        <Card className="flex flex-col gap-2 bg-fog">
-          <div className="flex items-start gap-3.5"><span className="flex size-10 items-center justify-center rounded-[10px] bg-card font-serif text-xl font-semibold">4</span><div><h2 className="text-lg font-semibold">Sprechen</h2><p className="text-[13px] text-mute">ca. 15 Min. · zu zweit</p></div></div>
-          <p className="text-sm text-ink-2">Kommt in der nächsten Version von 2.0. Bis dahin in Version 1.2.1 üben.</p>
+        <Card className="flex flex-col gap-3">
+          <div className="flex items-start gap-3.5"><span className="flex size-10 items-center justify-center rounded-[10px] bg-mark font-serif text-xl font-semibold">4</span><div className="flex-1"><h2 className="text-lg font-semibold">Sprechen</h2><p className="text-[13px] text-mute">ca. 15 Min. · zu zweit · 3 Teile · gleich für alle Sätze</p></div></div>
+          <Primary href="/ueben/sprechen/1/1/">Mit Teil 1 beginnen</Primary>
+          <ul className="divide-y divide-line border-t border-line">
+            {[["1", "Gemeinsam etwas planen", "/ueben/sprechen/1/1/"], ["2", "Ein Thema präsentieren", "/ueben/sprechen/2/1/"], ["3", "Reagieren und Fragen", "/ueben/sprechen/3/"]].map(([n, t, href]) => (
+              <li key={n}><Link href={href} className="flex items-center gap-3 py-2.5 hover:bg-fog"><span className="flex size-8 flex-none items-center justify-center rounded-lg border border-line text-sm">{n}</span><span className="flex-1 text-[15px]">{t}</span></Link></li>
+            ))}
+          </ul>
         </Card>
       </div>
     </>

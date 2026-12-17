@@ -212,7 +212,43 @@ test("Lernpfad: Schreiben tab and Prüfungen set page offer Schreiben", async ({
   await expect(page.getByRole("link", { name: /Formelle E-Mail/ })).toBeVisible();
 });
 
-for (const path of ["/", "/ueben/schreiben/2/1/", "/ueben/schreiben/2/2/", "/lernpfad/schreiben-strategie/1/", "/bibliothek/konjugation/", "/ueben/konjugation/alle/", "/lernpfad/hoeren-strategie/2/", "/lernpfad/", "/pruefungen/", "/pruefungen/2/", "/bibliothek/", "/bibliothek/B1/1/", "/ueben/lesen/2/2/", "/ueben/hoeren/1/1/", "/ueben/hoeren/2/4/", "/profil/", "/lernpfad/strategie/1/"]) {
+test("Sprechen Teil 1: partner dialogue ends with a finished plan", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/ueben/sprechen/1/2/");
+  for (let i = 0; i < 4; i++) {
+    await expect(page.getByRole("button", { name: "Partner hören" })).toBeVisible();
+    await page.locator("main section").nth(1).locator("button.rounded-2xl").first().click();
+  }
+  await expect(page.getByText("Plan fertig.")).toBeVisible();
+  await noOverflow(page);
+});
+
+test("Sprechen Teil 2: notes per slide are kept and the presentation can be finished", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/ueben/sprechen/2/3/");
+  await page.getByLabel(/Meine Stichpunkte/).fill("Handy, Schule, Sicherheit");
+  await page.getByRole("tab", { name: /Erfahrung/ }).click();
+  await page.getByRole("tab", { name: /Thema/ }).click();
+  await expect(page.getByLabel(/Meine Stichpunkte/)).toHaveValue("Handy, Schule, Sicherheit");
+  await page.getByRole("tab", { name: /Schluss/ }).click();
+  await page.getByRole("button", { name: "Präsentation fertig geübt" }).click();
+  await expect(page.getByText("Gespeichert. Gut gemacht!")).toBeVisible();
+});
+
+test("Sprechen: Lernpfad tab, Teil 3 and Generalprobe need ticks before finishing", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/lernpfad/");
+  await page.getByRole("tab", { name: "Sprechen" }).click();
+  await expect(page.getByText("Strategie Teil 1").first()).toBeVisible();
+  await page.goto("/ueben/sprechen/3/");
+  await expect(page.getByRole("button", { name: "Teil 3 geübt" })).toBeDisabled();
+  for (const c of await page.getByRole("checkbox").all()) await c.check();
+  await expect(page.getByRole("button", { name: "Teil 3 geübt" })).toBeEnabled();
+  await page.goto("/ueben/sprechen/probe/");
+  await expect(page.getByRole("button", { name: "Generalprobe abschließen" })).toBeDisabled();
+});
+
+for (const path of ["/", "/ueben/sprechen/1/1/", "/ueben/sprechen/2/1/", "/ueben/sprechen/3/", "/ueben/sprechen/probe/", "/lernpfad/sprechen-strategie/1/", "/ueben/schreiben/2/1/", "/ueben/schreiben/2/2/", "/lernpfad/schreiben-strategie/1/", "/bibliothek/konjugation/", "/ueben/konjugation/alle/", "/lernpfad/hoeren-strategie/2/", "/lernpfad/", "/pruefungen/", "/pruefungen/2/", "/bibliothek/", "/bibliothek/B1/1/", "/ueben/lesen/2/2/", "/ueben/hoeren/1/1/", "/ueben/hoeren/2/4/", "/profil/", "/lernpfad/strategie/1/"]) {
   test(`accessibility and layout ${path}`, async ({ page }) => {
     await onboard(page);
     await page.goto(path);

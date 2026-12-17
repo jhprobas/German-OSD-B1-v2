@@ -73,7 +73,7 @@ export function SchreibenPractice({ setId, setName, task, nextHref }: { setId: n
     <>
       <FocusBar close={`/pruefungen/${setId}/`} title={`Schreiben Teil ${task.n} · ${task.title}`} sub={`${setName} · ca. ${task.words} Wörter`}
         right={phase === "write" ? <span className={`rounded-full px-3 py-1.5 text-[13px] font-semibold tabular-nums ${left < 0 ? "bg-bad/15 text-bad" : "bg-fog"}`} aria-label={started ? `Noch ${mmss(left)} Minuten` : `${task.time} Minuten Zeit`}><Icon name="clock" size={13} className="mr-1 inline" />{mmss(started ? left : task.time * 60)}</span> : undefined} />
-      <main className="mx-auto grid w-full max-w-[1100px] flex-1 gap-5 px-5 py-5 md:grid-cols-[5fr_7fr] md:gap-8 md:py-8">
+      <main className="mx-auto grid w-full max-w-[1100px] flex-1 grid-cols-[minmax(0,1fr)] gap-5 px-5 py-5 md:grid-cols-[5fr_7fr] md:gap-8 md:py-8">
         <section aria-labelledby="aufgabe" className="flex flex-col gap-3.5 md:sticky md:top-[84px] md:self-start">
           <h1 id="aufgabe" className="sr-only">Aufgabe</h1>
           <De as="p" text={sub(task.task)} className="text-[17px] leading-relaxed" />

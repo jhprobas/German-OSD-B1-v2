@@ -2,7 +2,7 @@
 import "server-only";
 import fs from "node:fs";
 import path from "node:path";
-import type { HoerenPart, Level, SchreibenTask, SetData, Word } from "./types";
+import type { HoerenPart, Level, SchreibenTask, SetData, SprechenData, Word } from "./types";
 import type { SetLite } from "./path";
 
 const dir = path.join(process.cwd(), "src/content");
@@ -12,6 +12,7 @@ export const sets = read<SetData[]>("sets.json");
 export const lessons = read<Record<Level, string[][]>>("lessons.json");
 const hoeren = read<HoerenPart[][]>("hoeren.json");
 const schreiben = read<SchreibenTask[][]>("schreiben.json");
+export const sprechen = read<SprechenData>("sprechen.json");
 const words = read<Record<string, Word>>("words.json");
 
 export const getHoeren = (id: number, teil: number) => hoeren[id - 1][teil - 1];

@@ -70,3 +70,22 @@ export const SCHREIBEN_STRATEGIES: Strategy[] = [
       ["Schluss immer: Mit freundlichen Grüßen und dein Name.", "Always end with Mit freundlichen Grüßen and your name."]],
     trap: ["Zu kurz oder zu lang, oder du-Form im formellen Text.", "Too short or too long, or the du-form in a formal text."] },
 ];
+
+// Strategy cards for Sprechen, Stufe 1.
+export const SPRECHEN_STRATEGIES: Strategy[] = [
+  { teil: 1, title: "Gemeinsam etwas planen", format: "mit Partner, ca. 3 Minuten, 4 Punkte",
+    steps: [["Mache zu jedem Punkt einen Vorschlag und reagiere auf den Vorschlag deines Partners.", "Make a suggestion for each point and react to your partner's."],
+      ["Entscheidet gemeinsam: Wir machen es so. Ein Kompromiss ist gut.", "Decide together: let's do it this way. A compromise is fine."],
+      ["Nutze Wendungen: Wie wäre es mit …? Was hältst du davon? Das finde ich gut, aber …", "Use set phrases: how about …? what do you think? good idea, but …"]],
+    trap: ["Du nennst nur deine Idee und hörst nicht zu. Der Partner muss zu Wort kommen.", "You only state your own idea and don't listen. Your partner must get a turn."] },
+  { teil: 2, title: "Ein Thema präsentieren", format: "allein, ca. 3 Minuten, 15 Minuten Vorbereitung",
+    steps: [["Fünf Folien in fester Reihenfolge: Thema, eigene Erfahrung, Heimatland, Vor- und Nachteile mit Meinung, Schluss.", "Five slides in a fixed order: topic, own experience, home country, pros and cons with opinion, closing."],
+      ["Schreibe nur Stichpunkte, keine ganzen Sätze. Dann sprichst du frei.", "Write key words only, not full sentences. Then speak freely."],
+      ["Mindestens zwei Sätze pro Folie. Nenne immer ein Beispiel.", "At least two sentences per slide. Always give an example."]],
+    trap: ["Du liest deinen Text ab. Das gibt weniger Punkte als freies Sprechen mit Fehlern.", "You read from a text. That scores lower than free speaking with mistakes."] },
+  { teil: 3, title: "Reagieren und Fragen", format: "nach der Präsentation, ca. 2 Minuten",
+    steps: [["Gib eine kurze Rückmeldung: Das Thema war interessant, besonders …", "Give brief feedback: the topic was interesting, especially …"],
+      ["Bereite deine Frage schon vor, während der Partner noch spricht.", "Prepare your question while your partner is still speaking."],
+      ["Wenn du die Antwort nicht weißt: Zeit gewinnen mit „Das ist eine gute Frage. Ich denke, …“.", "If you don't know the answer, buy time with a stock phrase."]],
+    trap: ["Du sagst nur „Danke“ und stellst keine Frage.", "You only say thanks and ask no question."] },
+];

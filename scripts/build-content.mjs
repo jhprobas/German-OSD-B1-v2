@@ -81,6 +81,21 @@ const schreiben = data.sets.map((s, i) => z.array(STask).length(3).parse(s.schre
 }));
 out(path.join(root, 'src/content/schreiben.json'), schreiben);
 
+// Sprechen: Teil 1 partner tasks (4 steps, 2-3 answers each), Teil 2 topics and slide structure, Teil 3 reaction blocks, plus Redemittel for Teil 1.
+const SOpt = z.tuple([z.string(), z.string(), z.string()]);
+const STask1 = z.object({ title: z.string(), task: z.string(), src: z.string().optional().default(''), script: z.array(z.object({ q: z.string(), p: z.string(), o: z.array(SOpt).min(2).max(3) })).length(4) });
+const sprechen = {
+  t1: z.array(STask1).min(20).parse(data.sprechen1.tasks),
+  t2: z.object({
+    topics: z.array(z.object({ t: z.string(), src: z.string() })).min(2),
+    more: z.array(z.string()).min(10),
+    slides: z.array(z.tuple([z.string(), z.string(), z.array(z.string()).min(2)])).length(5),
+  }).parse(data.sprechen2),
+  t3: z.array(z.tuple([z.string(), z.string(), z.string(), z.array(z.string()).min(3)])).length(3).parse(data.sprechen3),
+  phrases: z.array(z.tuple([z.string(), z.string()])).min(8).parse(data.redemittel[0].groups.flatMap((g) => g[2]).slice(0, 8)),
+};
+out(path.join(root, 'src/content/sprechen.json'), sprechen);
+
 
 // Word lessons: 30 words each, in textbook order per level (same order as 1.x).
 const LSZ = 30, levels = ['A1', 'A2', 'B1'];
@@ -109,4 +124,4 @@ for (const lv of levels) lessons[lv].forEach((ks, i) => ks.forEach((k) => { less
 out(path.join(root, 'public/content/lookup.json'), { v: 1, words: lookup, fw: FW, lessonOf });
 
 const counts = Object.fromEntries(levels.map((lv) => [lv, lessons[lv].length]));
-console.log(`content ok: 20 sets, 60 Schreiben tasks, 80 Hören parts, ${Object.keys(words).length} words, lessons ${JSON.stringify(counts)}, lookup ${Object.keys(lookup).length}`);
+console.log(`content ok: 20 sets, 60 Schreiben tasks, 21+36+3 Sprechen tasks, 80 Hören parts, ${Object.keys(words).length} words, lessons ${JSON.stringify(counts)}, lookup ${Object.keys(lookup).length}`);

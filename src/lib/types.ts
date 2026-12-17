@@ -32,3 +32,10 @@ export type SchreibenTask = {
   post?: { who: string; when: string; text: string };
   points: string[]; hint: string; chips: string[]; checks: [string, string[]][]; model: string;
 };
+
+export type SprechenData = {
+  t1: { title: string; task: string; src: string; script: { q: string; p: string; o: [string, string, string][] }[] }[];
+  t2: { topics: { t: string; src: string }[]; more: string[]; slides: [string, string, string[]][] };
+  t3: [string, string, string, string[]][];
+  phrases: [string, string][];
+};

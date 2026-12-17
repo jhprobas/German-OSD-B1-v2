@@ -1,13 +1,13 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { STRATEGIES, HOEREN_STRATEGIES, SCHREIBEN_STRATEGIES } from "@/lib/strategies";
+import { STRATEGIES, HOEREN_STRATEGIES, SCHREIBEN_STRATEGIES, SPRECHEN_STRATEGIES } from "@/lib/strategies";
 import { useStore } from "@/lib/store";
 import { De } from "@/components/Words";
 import { FocusBar, Primary } from "@/components/ui";
 
-export function StrategyCard({ teil, mod = "lesen" }: { teil: number; mod?: "lesen" | "hoeren" | "schreiben" }) {
-  const list = { lesen: STRATEGIES, hoeren: HOEREN_STRATEGIES, schreiben: SCHREIBEN_STRATEGIES }[mod], last = list.length;
-  const base = { lesen: "/lernpfad/strategie/", hoeren: "/lernpfad/hoeren-strategie/", schreiben: "/lernpfad/schreiben-strategie/" }[mod], name = { lesen: "Lesen", hoeren: "Hören", schreiben: "Schreiben" }[mod];
+export function StrategyCard({ teil, mod = "lesen" }: { teil: number; mod?: "lesen" | "hoeren" | "schreiben" | "sprechen" }) {
+  const list = { lesen: STRATEGIES, hoeren: HOEREN_STRATEGIES, schreiben: SCHREIBEN_STRATEGIES, sprechen: SPRECHEN_STRATEGIES }[mod], last = list.length;
+  const base = { lesen: "/lernpfad/strategie/", hoeren: "/lernpfad/hoeren-strategie/", schreiben: "/lernpfad/schreiben-strategie/", sprechen: "/lernpfad/sprechen-strategie/" }[mod], name = { lesen: "Lesen", hoeren: "Hören", schreiben: "Schreiben", sprechen: "Sprechen" }[mod];
   const s = list[teil - 1]; const router = useRouter();
   const { seeStrategy, settings } = useStore();
   const done = () => { seeStrategy(`${mod}-${teil}`); router.push(teil < last ? `${base}${teil + 1}/` : "/lernpfad/"); };

@@ -143,3 +143,33 @@ export function schreibenPoints(attempts: Record<string, Attempt>) {
   [1, 2, 3].forEach((t) => { let b = 0; for (let s = 1; s <= 20; s++) { const a = attempts[`S-${s}-${t}`]; if (a?.done && a.total) { any = true; b = Math.max(b, a.correct / a.total); } } c += b; });
   return any ? Math.round((c / 3) * 100) : null;
 }
+
+// ---------- Sprechen: no automatic marking. Progress = practice done (P-1-<task>, P-2-<topic>, P-3-1) plus one session with a partner (P-4-1). ----------
+export const SPRECHEN_TITLES = ["Gemeinsam etwas planen", "Ein Thema präsentieren", "Reagieren und Fragen"];
+const doneCount = (attempts: Record<string, Attempt>, prefix: string) => Object.keys(attempts).filter((k) => k.startsWith(prefix) && attempts[k].done).length;
+export const sprechenCounts = (attempts: Record<string, Attempt>) => ({ t1: doneCount(attempts, "P-1-"), t2: doneCount(attempts, "P-2-"), t3: attempts["P-3-1"]?.done ? 1 : 0, probe: attempts["P-4-1"]?.done ? 1 : 0 });
+export const nextSprechenTask = (attempts: Record<string, Attempt>, prefix: string, n: number) => { for (let i = 2; i <= n; i++) if (!attempts[`${prefix}${i}`]?.done) return i; return 2; };
+
+export function sprechenPath(attempts: Record<string, Attempt>, strategies: Record<string, true>): Unit[] {
+  const c = sprechenCounts(attempts);
+  const units: Unit[] = [];
+  SPRECHEN_TITLES.forEach((t, i) => units.push({ id: `p1-${i + 1}`, stufe: 1, title: `Strategie Teil ${i + 1}`, sub: t, done: !!strategies[`sprechen-${i + 1}`], locked: false, href: `/lernpfad/sprechen-strategie/${i + 1}/`, minutes: 2 }));
+  let prev = units.every((u) => u.done);
+  const t1 = nextSprechenTask(attempts, "P-1-", 21), t2 = nextSprechenTask(attempts, "P-2-", 36);
+  [
+    { id: "p2-1", title: "Teil 1 · Gemeinsam planen", sub: `3 Aufgaben üben (${Math.min(c.t1, 3)} von 3)`, done: c.t1 >= 3, href: `/ueben/sprechen/1/${t1}/`, minutes: 5 },
+    { id: "p2-2", title: "Teil 2 · Präsentation", sub: `2 Themen üben (${Math.min(c.t2, 2)} von 2)`, done: c.t2 >= 2, href: `/ueben/sprechen/2/${t2}/`, minutes: 20 },
+    { id: "p2-3", title: "Teil 3 · Reagieren und Fragen", sub: "Rückmeldung und Frage laut üben", done: c.t3 >= 1, href: "/ueben/sprechen/3/", minutes: 5 },
+  ].forEach((u) => { units.push({ ...u, stufe: 2, locked: !prev, lockReason: u.id === "p2-1" ? "Öffnet sich nach den Strategiekarten" : `Öffnet sich nach ${units[units.length - 1].title.split(" · ")[0]}` }); prev = u.done; });
+  const s2 = units.filter((u) => u.stufe === 2).every((u) => u.done);
+  const s3done = c.t1 >= 8 && c.t2 >= 4;
+  units.push({ id: "p3", stufe: 3, title: "Mehr Übung, flüssig sprechen", sub: `Teil 1: ${Math.min(c.t1, 8)} von 8 Aufgaben · Teil 2: ${Math.min(c.t2, 4)} von 4 Themen`, done: s3done, locked: !s2, lockReason: "Öffnet sich nach Stufe 2", href: c.t1 < 8 ? `/ueben/sprechen/1/${t1}/` : `/ueben/sprechen/2/${t2}/`, minutes: 20 });
+  units.push({ id: "p4", stufe: 4, title: "Generalprobe mit Partner", sub: "Alle 3 Teile mit Lehrer/in oder Lernpartner", done: c.probe >= 1, locked: !s3done, lockReason: "Öffnet sich nach Stufe 3", href: "/ueben/sprechen/probe/", minutes: 15 });
+  return units;
+}
+/** Sprechen practice coverage on a 0–100 scale (not an ÖSD mark: the app cannot judge speech). */
+export function sprechenPoints(attempts: Record<string, Attempt>) {
+  const c = sprechenCounts(attempts);
+  if (!c.t1 && !c.t2 && !c.t3 && !c.probe) return null;
+  return Math.round(((Math.min(c.t1, 8) / 8 + Math.min(c.t2, 4) / 4 + c.t3 + c.probe) / 4) * 100);
+}
