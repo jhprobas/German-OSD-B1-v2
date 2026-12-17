@@ -1,17 +1,18 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { STRATEGIES } from "@/lib/strategies";
+import { STRATEGIES, HOEREN_STRATEGIES } from "@/lib/strategies";
 import { useStore } from "@/lib/store";
 import { De } from "@/components/Words";
 import { FocusBar, Primary } from "@/components/ui";
 
-export function StrategyCard({ teil }: { teil: number }) {
-  const s = STRATEGIES[teil - 1]; const router = useRouter();
+export function StrategyCard({ teil, mod = "lesen" }: { teil: number; mod?: "lesen" | "hoeren" }) {
+  const hoeren = mod === "hoeren", list = hoeren ? HOEREN_STRATEGIES : STRATEGIES, last = list.length, base = hoeren ? "/lernpfad/hoeren-strategie/" : "/lernpfad/strategie/";
+  const s = list[teil - 1]; const router = useRouter();
   const { seeStrategy, settings } = useStore();
-  const done = () => { seeStrategy(`lesen-${teil}`); router.push(teil < 5 ? `/lernpfad/strategie/${teil + 1}/` : "/lernpfad/"); };
+  const done = () => { seeStrategy(`${mod}-${teil}`); router.push(teil < last ? `${base}${teil + 1}/` : "/lernpfad/"); };
   return (
     <>
-      <FocusBar close="/lernpfad/" title={`Strategie · Lesen Teil ${teil}`} sub={`Stufe 1 · Karte ${teil} von 5`} />
+      <FocusBar close="/lernpfad/" title={`Strategie · ${hoeren ? "Hören" : "Lesen"} Teil ${teil}`} sub={`Stufe 1 · Karte ${teil} von ${last}`} />
       <main className="mx-auto flex w-full max-w-[640px] flex-1 flex-col gap-5 px-5 py-6 md:py-10">
         <div className="text-sm text-mute">{s.format}</div>
         <h1 className="font-serif text-[32px] leading-tight font-semibold md:text-[40px]">{s.title}</h1>
@@ -28,7 +29,7 @@ export function StrategyCard({ teil }: { teil: number }) {
           <De as="p" text={s.trap[0]} className="mt-1 text-[16px] leading-relaxed" />
           {settings.showEn && <p className="text-sm opacity-75" lang="en">{s.trap[1]}</p>}
         </section>
-        <div className="mt-auto pt-2"><Primary className="w-full" onClick={done}>{teil < 5 ? "Verstanden, nächste Karte" : "Verstanden, zum Lernpfad"}</Primary></div>
+        <div className="mt-auto pt-2"><Primary className="w-full" onClick={done}>{teil < last ? "Verstanden, nächste Karte" : "Verstanden, zum Lernpfad"}</Primary></div>
       </main>
     </>
   );

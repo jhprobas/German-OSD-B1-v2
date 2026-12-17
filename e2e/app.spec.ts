@@ -158,7 +158,36 @@ test("Hören: practice mode has rewind and slow speed; open tasks are counted", 
   await expect(page.getByText("von 7 richtig")).toBeVisible();
 });
 
-for (const path of ["/", "/lernpfad/", "/pruefungen/", "/pruefungen/2/", "/bibliothek/", "/bibliothek/B1/1/", "/ueben/lesen/2/2/", "/ueben/hoeren/1/1/", "/ueben/hoeren/2/4/", "/profil/", "/lernpfad/strategie/1/"]) {
+test("Lernpfad: Hören has its own path that starts with strategy cards", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/lernpfad/");
+  await page.getByRole("tab", { name: "Hören" }).click();
+  await expect(page.getByText("Strategie Teil 1").first()).toBeVisible();
+  await page.getByRole("link", { name: /Weiter/ }).click();
+  await page.waitForURL("**/lernpfad/hoeren-strategie/1/");
+  await expect(page.getByRole("heading", { name: "Fünf kurze Texte" })).toBeVisible();
+});
+
+test("Konjugation: rules, verb tabs and a quiz that shows the rule after each answer", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/bibliothek/konjugation/");
+  await expect(page.getByRole("heading", { name: "Konjugation", level: 1 })).toBeVisible();
+  await expect(page.getByText("Vokalwechsel bei du und er/sie/es").first()).toBeVisible();
+  await page.getByRole("tab", { name: "Unregelmäßig" }).click();
+  const row = page.getByRole("button", { name: /^fahren/ });
+  if (await row.isVisible()) await row.click();
+  await expect(page.getByText("fährst").first()).toBeVisible();
+  await page.goto("/ueben/konjugation/irregular/");
+  await page.getByRole("button", { name: "Starten" }).click();
+  for (let i = 0; i < 10; i++) {
+    await page.getByRole("radio").first().click();
+    await expect(page.getByText(/^(Richtig|Nicht ganz)\.$/)).toBeVisible();
+    await page.getByRole("button", { name: i === 9 ? "Ergebnis ansehen" : "Weiter" }).click();
+  }
+  await expect(page.getByText(/\d+ von 10/)).toBeVisible();
+});
+
+for (const path of ["/", "/bibliothek/konjugation/", "/ueben/konjugation/alle/", "/lernpfad/hoeren-strategie/2/", "/lernpfad/", "/pruefungen/", "/pruefungen/2/", "/bibliothek/", "/bibliothek/B1/1/", "/ueben/lesen/2/2/", "/ueben/hoeren/1/1/", "/ueben/hoeren/2/4/", "/profil/", "/lernpfad/strategie/1/"]) {
   test(`accessibility and layout ${path}`, async ({ page }) => {
     await onboard(page);
     await page.goto(path);

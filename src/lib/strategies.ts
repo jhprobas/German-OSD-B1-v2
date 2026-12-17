@@ -27,3 +27,27 @@ export const STRATEGIES: Strategy[] = [
       ["Der Text ist eine Hausordnung oder Regel: genau lesen, nicht raten.", "The text is a set of house rules: read exactly, don't guess."]],
     trap: ["„Darf“ und „muss“ werden vertauscht.", "“May” and “must” are swapped."] },
 ];
+
+// Strategy cards for Hören, Stufe 1.
+export const HOEREN_STRATEGIES: Strategy[] = [
+  { teil: 1, title: "Fünf kurze Texte", format: "5 Texte, 10 Aufgaben, jeder Text 2× · ca. 10 Minuten",
+    steps: [["Lies vor dem Hören beide Aufgaben zu jedem Text. Du hast dafür etwa eine Minute.", "Read both tasks for each text before listening. You have about a minute."],
+      ["Beim ersten Hören: Notiere Schlüsselwörter, noch keine Antwort ankreuzen.", "First listening: note key words, don't tick an answer yet."],
+      ["Beim zweiten Hören: Prüfe deine Notizen und kreuze an.", "Second listening: check your notes and tick."]],
+    trap: ["Zahlen, Zeiten und Orte werden korrigiert: „um acht, nein, um neun“. Die letzte Angabe zählt.", "Numbers, times and places get corrected: “at eight, no, at nine”. The last one counts."] },
+  { teil: 2, title: "Vortrag oder Führung", format: "1 Text, 5 Aufgaben, nur 1× · ca. 8 Minuten",
+    steps: [["Lies zuerst alle 5 Aufgaben und markiere das wichtigste Wort.", "Read all 5 tasks first and mark the most important word."],
+      ["Die Aufgaben folgen der Reihenfolge im Text. Bleib bei der Aufgabe, die gerade dran ist.", "The tasks follow the order of the text. Stay with the current task."],
+      ["Verpasst? Kreuze etwas an und höre weiter. Nicht zurückgrübeln.", "Missed one? Tick something and keep listening. Don't dwell."]],
+    trap: ["Im Text kommen alle drei Antworten vor. Nur eine beantwortet die Frage.", "All three answers appear in the text. Only one answers the question."] },
+  { teil: 3, title: "Gespräch · Richtig oder Falsch", format: "1 Gespräch, 7 Aussagen, nur 1× · ca. 8 Minuten",
+    steps: [["Lies alle 7 Aussagen. Wer spricht? Worum geht es?", "Read all 7 statements. Who is speaking? What about?"],
+      ["Achte auf Verneinung: nicht, kein, nie, nur.", "Watch for negation: nicht, kein, nie, nur."],
+      ["Wenn eine Person ihre Meinung ändert, zählt die letzte Aussage.", "If a person changes their mind, the last statement counts."]],
+    trap: ["Die Aussage klingt wie im Gespräch, aber ein Detail ist anders (Tag, Preis, Person).", "The statement sounds like the conversation, but one detail is different (day, price, person)."] },
+  { teil: 4, title: "Radiodiskussion · Wer sagt was?", format: "1 Diskussion, 8 Aussagen, 2× · ca. 12 Minuten",
+    steps: [["Lies die Namen der Sprecher und die 8 Aussagen. Die Antwort ist immer ein Sprecher.", "Read the speakers' names and the 8 statements. The answer is always a speaker."],
+      ["Beim ersten Hören: Notiere bei jedem Sprecher ein Stichwort.", "First listening: note one key word per speaker."],
+      ["Die Moderatorin fragt nur. Ihre Fragen sind selten die Antwort.", "The host only asks. Their questions are rarely the answer."]],
+    trap: ["Ein Sprecher wiederholt das Argument eines anderen, ist aber nicht derselben Meinung.", "A speaker repeats another's argument but doesn't share the opinion."] },
+];
