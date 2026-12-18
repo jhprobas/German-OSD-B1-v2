@@ -43,7 +43,7 @@ export function lesenPath(attempts: Record<string, Attempt>, strategies: Record<
   units.push({ id: "s3", stufe: 3, title: "Ganzes Lesen, 65 Minuten", sub: "Zweimal 60 Punkte schaffen", done: s3done, locked: !s2, lockReason: "Öffnet sich nach Stufe 2", href: `/pruefungen/${s3set}/`, minutes: 65 });
   // Stufe 4: Generalprobe — the official set.
   const g = full(1) && fullPts(1) >= PASS;
-  units.push({ id: "s4", stufe: 4, title: "Generalprobe: Modellsatz", sub: "Offizieller Satz, alle 5 Teile", done: g, locked: !s3done, lockReason: "Öffnet sich nach Stufe 3", href: "/pruefungen/1/", minutes: 65 });
+  units.push({ id: "s4", stufe: 4, title: "Generalprobe: Modellsatz", sub: "Offizieller Satz, alle 5 Teile", done: g, locked: !s3done, lockReason: "Öffnet sich nach Stufe 3", href: "/pruefungen/probe/", minutes: 65 });
   return units;
 }
 
@@ -90,7 +90,7 @@ export function hoerenPath(attempts: Record<string, Attempt>, strategies: Record
   const s3done = Array.from({ length: 19 }, (_, i) => i + 2).filter((s) => full(s) && fullPts(s) >= PASS).length >= 2;
   units.push({ id: "h3", stufe: 3, title: "Ganzes Hören, 40 Minuten", sub: "Zweimal 60 Punkte schaffen", done: s3done, locked: !s2, lockReason: "Öffnet sich nach Stufe 2", href: `/pruefungen/${s3set}/`, minutes: 40 });
   const g = full(1) && fullPts(1) >= PASS;
-  units.push({ id: "h4", stufe: 4, title: "Generalprobe: Modellsatz", sub: "Offizieller Satz mit Originalton, alle 4 Teile", done: g, locked: !s3done, lockReason: "Öffnet sich nach Stufe 3", href: "/pruefungen/1/", minutes: 40 });
+  units.push({ id: "h4", stufe: 4, title: "Generalprobe: Modellsatz", sub: "Offizieller Satz mit Originalton, alle 4 Teile", done: g, locked: !s3done, lockReason: "Öffnet sich nach Stufe 3", href: "/pruefungen/probe/", minutes: 40 });
   return units;
 }
 
@@ -133,7 +133,7 @@ export function schreibenPath(attempts: Record<string, Attempt>, strategies: Rec
   let s3set = 2; for (let s = 2; s <= 20; s++) if (!full(s)) { s3set = s; break; }
   const s3done = Array.from({ length: 19 }, (_, i) => i + 2).filter((s) => full(s) && fullOk(s)).length >= 2;
   units.push({ id: "w3", stufe: 3, title: "Alle drei Texte, 60 Minuten", sub: "Zweimal alle Kriterien schaffen", done: s3done, locked: !s2, lockReason: "Öffnet sich nach Stufe 2", href: `/pruefungen/${s3set}/`, minutes: 60 });
-  units.push({ id: "w4", stufe: 4, title: "Generalprobe: Modellsatz", sub: "Offizieller Satz, alle 3 Texte", done: full(1) && fullOk(1), locked: !s3done, lockReason: "Öffnet sich nach Stufe 3", href: "/pruefungen/1/", minutes: 60 });
+  units.push({ id: "w4", stufe: 4, title: "Generalprobe: Modellsatz", sub: "Offizieller Satz, alle 3 Texte", done: full(1) && fullOk(1), locked: !s3done, lockReason: "Öffnet sich nach Stufe 3", href: "/pruefungen/probe/", minutes: 60 });
   return units;
 }
 

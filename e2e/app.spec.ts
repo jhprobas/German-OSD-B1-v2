@@ -259,3 +259,21 @@ for (const path of ["/", "/ueben/sprechen/1/1/", "/ueben/sprechen/2/1/", "/ueben
     expect(serious.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
   });
 }
+
+test("Generalprobe: four modules in exam order, result needs Lesen and Hören", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/pruefungen/");
+  await page.getByRole("link", { name: /Öffnen/ }).first().click();
+  await page.waitForURL("**/pruefungen/probe/");
+  await expect(page.getByRole("heading", { name: "Generalprobe" })).toBeVisible();
+  const items = page.locator("ol > li");
+  await expect(items).toHaveCount(4);
+  await expect(items.nth(0)).toContainText("Lesen");
+  await expect(items.nth(3)).toContainText("Sprechen");
+  await expect(page.getByText(/sobald Lesen und Hören fertig sind/)).toBeVisible();
+  await noOverflow(page);
+  await page.getByRole("link", { name: "Mit Lesen beginnen" }).click();
+  await page.waitForURL("**/ueben/lesen/1/1/");
+  const res = await new AxeBuilder({ page: await (async () => { await page.goto("/pruefungen/probe/"); return page; })() }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(res.violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""))).toEqual([]);
+});

@@ -30,8 +30,8 @@ export function Pruefungen({ sets }: { sets: SetLite[] }) {
     <>
       <PageHead title="Prüfungen" sub="20 Übungssätze im ÖSD-Format. Alle vier Module sind da." />
       <section className="mb-5 flex flex-col gap-2 rounded-[20px] bg-ink p-5 text-paper md:flex-row md:items-center md:gap-6 md:p-7">
-        <div className="flex-1"><div className="text-[13px] opacity-80">Stufe 4 · Generalprobe</div><h2 className="mt-0.5 font-serif text-2xl leading-tight font-semibold md:text-[28px]">Offizieller Modellsatz</h2><p className="mt-1 text-sm opacity-85">Lesen und Hören mit Original-Aufnahmen. Am besten erst nach Stufe 3.</p></div>
-        <Link href="/pruefungen/1/" className="flex min-h-12 items-center justify-center rounded-[14px] bg-paper px-6 font-semibold text-ink">Öffnen</Link>
+        <div className="flex-1"><div className="text-[13px] opacity-80">Stufe 4 · Generalprobe</div><h2 className="mt-0.5 font-serif text-2xl leading-tight font-semibold md:text-[28px]">Offizieller Modellsatz</h2><p className="mt-1 text-sm opacity-85">Alle vier Module der Reihe nach, mit Gesamtergebnis. Am besten erst nach Stufe 3.</p></div>
+        <Link href="/pruefungen/probe/" className="flex min-h-12 items-center justify-center rounded-[14px] bg-paper px-6 font-semibold text-ink">Öffnen</Link>
       </section>
       <div role="group" aria-label="Filter" className="mb-2 flex gap-2">
         {([["alle", "Alle 20"], ["offen", "Offen"], ["unter", "Unter 60"]] as const).map(([k, l]) => (
