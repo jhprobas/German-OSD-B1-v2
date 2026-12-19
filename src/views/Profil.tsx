@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useStore, useHydrated } from "@/lib/store";
 import { daysUntil } from "@/lib/dates";
@@ -71,6 +72,7 @@ export function Profil() {
     <div className="max-w-[760px]">
       <PageHead title="Profil" sub={`${profile.name || "Ohne Namen"} · ${daysUntil(profile.examDate)} Tage bis zur Prüfung · ${days.length} Lerntage · ${history.length} Übungen`} />
       <Row t="Name"><input value={profile.name} onChange={(e) => setProfile({ name: e.target.value })} maxLength={30} aria-label="Name" className="min-h-10 rounded-xl border border-line bg-card px-3" /></Row>
+      <Row t="Einstufung" s="15 Fragen zu Wortschatz und Verbformen, ca. 8 Minuten"><Link href="/einstufung/" className="flex min-h-11 items-center rounded-xl border border-ink px-4 text-sm font-semibold hover:bg-fog">Starten</Link></Row>
       <Row t="Prüfung" s={profile.centre}><input type="date" value={profile.examDate} onChange={(e) => setProfile({ examDate: e.target.value })} aria-label="Prüfungsdatum" className="min-h-10 rounded-xl border border-line bg-card px-3" /></Row>
       <Row t="Zeit pro Tag"><div className="flex gap-2">{([15, 30, 45] as const).map((m) => <Chip key={m} on={profile.minutes === m} onClick={() => setProfile({ minutes: m })}>{m} Min.</Chip>)}</div></Row>
       <Row t="Stimme" s={voiceName ? `Auf diesem Gerät: ${voiceName}` : "Keine deutsche Stimme gefunden. Installiere eine in den Geräte-Einstellungen."}>

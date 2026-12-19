@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useStore } from "@/lib/store";
 import { daysUntil } from "@/lib/dates";
@@ -97,7 +98,8 @@ export function Onboarding() {
             <div className="font-serif text-[22px] font-semibold">Strategie Lesen Teil 1</div><En className="-mt-1 text-xs">Reading strategy, part 1</En>
             <div className="text-sm text-ink-2">Blog · Richtig oder Falsch · ca. 2 Minuten<En className="inline text-xs"> · about 2 minutes</En></div>
           </section>
-          <p className="text-[13px] text-mute">Eine Einstufung (12 Minuten) kommt später. Im Profil kannst du dich anmelden, dann ist dein Fortschritt auf allen Geräten gleich.<En className="text-xs">A placement check (12 minutes) comes later. Sign in under Profil to keep your progress the same on all devices.</En></p>
+          <Link href="/einstufung/" className="flex min-h-12 items-center justify-between rounded-2xl border border-line px-4 text-[15px] font-semibold hover:bg-fog"><span>Einstufung machen (8 Min.)<En className="text-xs">Take the placement check (8 min.)</En></span><Icon name="chev" size={18} /></Link>
+          <p className="text-[13px] text-mute">Im Profil kannst du dich anmelden, dann ist dein Fortschritt auf allen Geräten gleich.<En className="text-xs">Sign in under Profil to keep your progress the same on all devices.</En></p>
           <div className="mt-auto flex gap-2.5 pt-4"><Secondary onClick={() => go(3)}><Bi de="Zurück" en="Back" /></Secondary><Primary className="flex-1" onClick={finish}><Bi de="Zu Heute" en="Go to Today" /> <Icon name="play" size={16} /></Primary></div>
         </>
       )}

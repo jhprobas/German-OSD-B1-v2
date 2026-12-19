@@ -277,3 +277,21 @@ test("Generalprobe: four modules in exam order, result needs Lesen and Hören", 
   const res = await new AxeBuilder({ page: await (async () => { await page.goto("/pruefungen/probe/"); return page; })() }).withTags(["wcag2a", "wcag2aa"]).analyze();
   expect(res.violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""))).toEqual([]);
 });
+
+test("Einstufung: 15 questions, result with a start suggestion and skip option", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/einstufung/");
+  await expect(page.getByRole("heading", { name: "Wo stehst du?" })).toBeVisible();
+  await page.getByRole("button", { name: "Starten" }).click();
+  for (let i = 0; i < 15; i++) {
+    await page.getByRole("button", { name: /Ich weiß es nicht/ }).click();
+    await page.getByRole("button", { name: i === 14 ? "Ergebnis" : "Weiter" }).click();
+  }
+  await expect(page.getByRole("heading", { name: /0 von 15/ })).toBeVisible();
+  await expect(page.getByText(/Grundlagen an/)).toBeVisible();
+  await noOverflow(page);
+  const res = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(res.violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""))).toEqual([]);
+  await page.goto("/profil/");
+  await expect(page.getByText("Einstufung", { exact: true })).toBeVisible();
+});
