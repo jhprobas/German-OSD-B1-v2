@@ -1,9 +1,10 @@
 "use client";
 // Fehlerheft: wrong answers from finished Lesen and Hören parts, minus the ones answered right again.
 import type { Attempt } from "./store";
+import { VERBS, buildQ } from "./konj";
 export type Part = [string, Record<string, string>, [number, string, string, string, string[]?][]];
 export type Items = Record<string, Part>;
-export type Miss = { key: string; part: string; n: number; q: string; code: string; given: string; ev: string; opts: [string, string][]; title: string; at: number; mod: "Lesen" | "Hören"; href: string };
+export type Miss = { key: string; part: string; n: number; q: string; code: string; given: string; ev: string; opts: [string, string][]; title: string; at: number; mod: "Lesen" | "Hören" | "Konjugation"; href: string };
 
 let data: Items | null = null; let loading: Promise<Items> | null = null;
 const base = process.env.NEXT_PUBLIC_BASE_PATH || "";
@@ -18,8 +19,13 @@ export function optionsOf(m: Record<string, string>, o?: string[]): [string, str
 }
 export const show = (m: Record<string, string>, o: string[] | undefined, code: string) => (code ? (o ? o["abc".indexOf(code)] : m[code]) ?? code : "keine Antwort");
 
-export function collect(items: Items, attempts: Record<string, Attempt>, fixed: Record<string, number>): Miss[] {
+export function collect(items: Items, attempts: Record<string, Attempt>, fixed: Record<string, number>, kmiss: Record<string, number> = {}): Miss[] {
   const out: Miss[] = [];
+  for (const [key, at] of Object.entries(kmiss)) {
+    if ((fixed[key] || 0) >= at) continue;
+    const [, inf, p] = key.split("#"); const v = VERBS.find((x) => x.inf === inf); const q = v && buildQ(v, Number(p)); if (!q) continue;
+    out.push({ key, part: "K", n: 0, q: `${q.pron} ______ (${inf})`, code: q.answer, given: "", ev: q.why.split("\u0001")[0], opts: q.options.map((o) => [o, o] as [string, string]), title: `Verb · ${q.verb.en}`, at, mod: "Konjugation", href: "/bibliothek/konjugation/" });
+  }
   for (const [part, a] of Object.entries(attempts)) {
     if (!a.done || !/^[LH]-\d+-\d+$/.test(part) || !items[part]) continue;
     const [title, m, list] = items[part]; const [mod, set, teil] = part.split("-");

@@ -14,6 +14,7 @@ type State = {
   strategies: Record<string, true>; // key: lesen-<teil>
   srs: Record<string, Srs>;
   fixed: Record<string, number>; // Fehlerheft: item key (<part>#<n>) -> time it was answered right again
+  kmiss: Record<string, number>; // Fehlerheft: Konjugation form answered wrong (K#<verb>#<pronoun>) -> time
   days: string[];
   setProfile: (p: Partial<State["profile"]>) => void;
   setSettings: (s: Partial<State["settings"]>) => void;
@@ -22,6 +23,7 @@ type State = {
   resetAttempt: (key: string) => void;
   seeStrategy: (id: string) => void;
   fix: (key: string) => void;
+  kMiss: (key: string) => void;
   grade: (word: string, result: 0 | 1 | 2) => void;
   resetAll: () => void;
 };
@@ -33,7 +35,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 const initial = {
   profile: { name: "", minutes: 30 as const, examDate: "2027-01-15", centre: "Jupiter GSD, Dhaka", onboarded: false },
   settings: { voice: "m" as const, rate: 0.95, showEn: true, dark: false },
-  attempts: {}, history: [], strategies: {}, srs: {}, fixed: {}, days: [],
+  attempts: {}, history: [], strategies: {}, srs: {}, fixed: {}, kmiss: {}, days: [],
 };
 
 export const useStore = create<State>()(
@@ -60,6 +62,7 @@ export const useStore = create<State>()(
       resetAttempt: (key) => set((s) => { const x = { ...s.attempts }; delete x[key]; return { attempts: x }; }),
       seeStrategy: (id) => set((s) => ({ strategies: { ...s.strategies, [id]: true } })),
       fix: (key) => set((s) => ({ fixed: { ...s.fixed, [key]: Date.now() } })),
+      kMiss: (key) => set((s) => ({ kmiss: { ...s.kmiss, [key]: Date.now() } })),
       grade: (word, r) =>
         set((s) => {
           const cur = s.srs[word] || { box: 0, due: 0 };

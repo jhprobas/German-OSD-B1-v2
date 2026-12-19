@@ -94,7 +94,7 @@ export const RULES: Rule[] = [
   { id: "untrenn", de: "8. Nicht trennbar: be-, ge-, er-, ver-, ent-, zer-", en: "8. Not separable: be-, ge-, er-, ver-, ent-, zer-", body: ["Verben mit diesen Vorsilben trennen sich nie. Sie sehen aus wie trennbare, sind aber normale Verben.", "Verbs with these prefixes never separate. They look like separable ones but behave like normal verbs."], ex: [["besuchen → Ich besuche meine Tante.", "I visit my aunt."], ["verstehen, erklären, erzählen, vergessen, bezahlen", ""], ["vorbereiten ist trennbar: Ich bereite die Prüfung vor.", "But vorbereiten IS separable."]] },
 ];
 
-export type Q = { verb: KVerb; i: number; pron: string; options: string[]; answer: string; why: string };
+export type Q = { verb: KVerb; i: number; pron: string; options: string[]; answer: string; why: string; p?: number };
 const PRONQ: [string, number][] = [["ich", 0], ["du", 1], ["er", 2], ["sie (Singular)", 2], ["wir", 3], ["ihr", 4], ["sie (Plural)", 5]];
 const shuffle = <T,>(a: T[]) => { const x = [...a]; for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
 export const explain = (v: KVerb, i: number): [string, string] => {
@@ -107,18 +107,22 @@ export const explain = (v: KVerb, i: number): [string, string] => {
   if (i === 1 && /[sßxz]t$/.test(f)) return [`Stamm auf s, ß, x, z: bei du nur -t → ${f}.`, "Stem ends in s/ß/x/z: just -t for du."];
   return [`Stamm + Endung: ${f}.`, "Stem + ending."];
 };
+/** One question for a verb and a pronoun (index into PRONQ). Also used to rebuild a missed question. */
+export function buildQ(v: KVerb, p: number): Q | null {
+  const [pron, i] = PRONQ[p]; const answer = v.forms[i];
+  const base = v.prefix ? v.inf.slice(v.prefix.length) : v.inf;
+  const cand = new Set<string>([...regularForms(v), ...v.forms, base]);
+  cand.delete(answer);
+  const options = shuffle([answer, ...shuffle([...cand]).slice(0, 3)]);
+  if (options.length < 3) return null;
+  const [de, en] = explain(v, i);
+  return { verb: v, i, pron, options, answer, why: de + "\u0001" + en, p };
+}
 export function makeQuiz(cat: KCat | "alle", n = 10): Q[] {
   const pool = shuffle(byCat(cat)); const out: Q[] = [];
   for (let k = 0; out.length < n; k++) {
-    const v = pool[k % pool.length]; const [pron, i] = PRONQ[Math.floor(Math.random() * PRONQ.length)];
-    const answer = v.forms[i];
-    const base = v.prefix ? v.inf.slice(v.prefix.length) : v.inf;
-    const cand = new Set<string>([...regularForms(v), ...v.forms, base]);
-    cand.delete(answer);
-    const options = shuffle([answer, ...shuffle([...cand]).slice(0, 3)]);
-    if (options.length < 3) continue;
-    const [de, en] = explain(v, i);
-    out.push({ verb: v, i, pron, options, answer, why: de + "\u0001" + en });
+    const q = buildQ(pool[k % pool.length], Math.floor(Math.random() * PRONQ.length));
+    if (q) out.push(q);
   }
   return out;
 }

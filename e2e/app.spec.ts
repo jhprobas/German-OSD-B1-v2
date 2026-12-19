@@ -316,6 +316,22 @@ test("Fehlerheft: wrong answers are collected and can be practised", async ({ pa
   await expect(page.getByText(/Richtig\.|Noch nicht\./)).toBeVisible();
 });
 
+test("Fehlerheft: a missed Konjugation form is collected and corrected", async ({ page }) => {
+  await onboard(page);
+  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("b1praxis2") || "{}"); s.state.kmiss = { "K#gehen#0": 1 }; localStorage.setItem("b1praxis2", JSON.stringify(s)); });
+  await page.goto("/fehlerheft/");
+  await expect(page.getByText(/Konjugation · Verb/).first()).toBeVisible();
+  await expect(page.getByText(/1 Konjugation/)).toBeVisible();
+  await noOverflow(page);
+  await page.getByRole("link", { name: /Fehler üben/ }).click();
+  await page.waitForURL("**/fehlerheft/ueben/");
+  await page.getByRole("radio", { name: "gehe", exact: true }).click();
+  await expect(page.getByText("Richtig.")).toBeVisible();
+  await page.getByRole("button", { name: "Ergebnis" }).click();
+  await page.goto("/fehlerheft/");
+  await expect(page.getByText("Alles korrigiert.")).toBeVisible();
+});
+
 for (const path of ["/", "/pruefungen/probe/", "/bibliothek/konjugation/", "/ueben/sprechen/1/1/", "/ueben/hoeren/2/1/", "/einstufung/", "/fehlerheft/"]) {
   test(`dark mode contrast ${path}`, async ({ page }) => {
     await onboard(page);

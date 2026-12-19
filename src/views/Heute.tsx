@@ -14,8 +14,8 @@ const STUFE = ["", "Grundlagen", "Teil für Teil", "Unter Zeit", "Generalprobe"]
 
 export function Heute({ sets, lessons }: { sets: SetLite[]; lessons: Record<Level, string[][]> }) {
   const h = useHydrated(); const router = useRouter();
-  const { profile, attempts, strategies, srs, days, history, fixed } = useStore();
-  const openMiss = Math.max(0, Object.entries(attempts).reduce((n, [k, a]) => n + (/^[LH]-\d+-\d+$/.test(k) && a.done ? a.total - a.correct : 0), 0) - Object.keys(fixed).length);
+  const { profile, attempts, strategies, srs, days, history, fixed, kmiss } = useStore();
+  const openMiss = Math.max(0, Object.entries(attempts).reduce((n, [k, a]) => n + (/^[LH]-\d+-\d+$/.test(k) && a.done ? a.total - a.correct : 0), 0) - Object.keys(fixed).filter((k) => !k.startsWith("K#")).length) + Object.entries(kmiss).filter(([k, t]) => (fixed[k] || 0) < t).length;
   useEffect(() => { if (h && !profile.onboarded) router.replace("/willkommen/"); }, [h, profile.onboarded, router]);
   const now = useNow();
   const lesenUnits = useMemo(() => lesenPath(attempts, strategies, sets), [attempts, strategies, sets]);

@@ -109,7 +109,7 @@ export function KonjugationView() {
 }
 
 export function KonjugationQuiz({ cat }: { cat: KCat | "alle" }) {
-  const finish = useStore((s) => s.finish);
+  const finish = useStore((s) => s.finish); const kMiss = useStore((s) => s.kMiss);
   const [qs, setQs] = useState<Q[]>(() => []);
   const [k, setK] = useState(0); const [pick, setPick] = useState<string | null>(null); const [right, setRight] = useState(0); const [wrong, setWrong] = useState<Q[]>([]); const [done, setDone] = useState(false);
   const label = CATS.find((c) => c.id === cat)?.de ?? "";
@@ -141,7 +141,7 @@ export function KonjugationQuiz({ cat }: { cat: KCat | "alle" }) {
   );
   const q = qs[k], [whyDe, whyEn] = q.why.split("\u0001"), answered = pick !== null;
   const next = () => { if (k + 1 >= qs.length) { finish(`K-${cat}`, right, qs.length); setDone(true); } else { setK(k + 1); setPick(null); } };
-  const choose = (o: string) => { if (answered) return; setPick(o); if (o === q.answer) setRight((r) => r + 1); else setWrong((w) => [...w, q]); };
+  const choose = (o: string) => { if (answered) return; setPick(o); if (o === q.answer) setRight((r) => r + 1); else { setWrong((w) => [...w, q]); if (q.p !== undefined) kMiss(`K#${q.verb.inf}#${q.p}`); } };
   return (
     <>
       <FocusBar close="/bibliothek/konjugation/" title={`Konjugation · ${label}`} sub={`Frage ${k + 1} von ${qs.length}`} />

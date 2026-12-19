@@ -9,20 +9,20 @@ import { Card, FocusBar, Primary, Secondary, Skeleton } from "@/components/ui";
 
 const shuffle = <T,>(a: T[]) => { const x = [...a]; for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
 function useMisses() {
-  const h = useHydrated(); const attempts = useStore((s) => s.attempts); const fixed = useStore((s) => s.fixed);
+  const h = useHydrated(); const attempts = useStore((s) => s.attempts); const fixed = useStore((s) => s.fixed); const kmiss = useStore((s) => s.kmiss);
   const [items, setItems] = useState<Items | null>(null);
   useEffect(() => { loadItems().then(setItems); }, []);
-  const misses = useMemo(() => (items && h ? collect(items, attempts, fixed) : null), [items, h, attempts, fixed]);
+  const misses = useMemo(() => (items && h ? collect(items, attempts, fixed, kmiss) : null), [items, h, attempts, fixed, kmiss]);
   return { misses, items, fixedCount: Object.keys(fixed).length };
 }
-const ansText = (items: Items, m: Miss, code: string) => { const [, map, list] = items[m.part]; const it = list.find((x) => x[0] === m.n); return show(map, it?.[4], code); };
+const ansText = (items: Items, m: Miss, code: string) => { if (m.mod === "Konjugation") return code; const [, map, list] = items[m.part]; const it = list.find((x) => x[0] === m.n); return show(map, it?.[4], code); };
 
 export function Fehlerheft() {
   const { misses, items, fixedCount } = useMisses();
   const [all, setAll] = useState(false);
   return (
     <>
-      <PageHead title="Fehlerheft" sub="Alle Aufgaben, die du in Lesen und Hören falsch hattest. Richtig beantwortet = weg." />
+      <PageHead title="Fehlerheft" sub="Alles, was du in Lesen, Hören und Konjugation falsch hattest. Richtig beantwortet = weg." />
       {!misses || !items ? <Skeleton h={260} /> : misses.length === 0 ? (
         <Card className="flex flex-col gap-2"><h2 className="text-lg font-semibold">{fixedCount ? "Alles korrigiert." : "Noch keine Fehler."}</h2><p className="text-[15px] text-ink-2">{fixedCount ? `Du hast ${fixedCount} Fehler wieder richtig gelöst.` : "Sobald du einen Prüfungsteil in Lesen oder Hören beendest, erscheinen falsche Antworten hier."}</p><En>{fixedCount ? "All mistakes fixed." : "Wrong answers from finished Lesen and Hören parts show up here."}</En><Secondary href="/pruefungen/" className="mt-2">Zu den Prüfungen</Secondary></Card>
       ) : (
@@ -32,9 +32,9 @@ export function Fehlerheft() {
               <li key={m.key} className="py-3">
                 <div className="text-[13px] text-mute">{m.mod} · {m.title}</div>
                 <p className="mt-0.5 text-[15px] leading-snug">{m.q}</p>
-                <p className="mt-1 text-[14px]"><span className="text-bad">{m.given ? ansText(items, m, m.given) : "keine Antwort"}</span><span className="text-mute"> → </span><b className="rounded bg-mark px-1">{ansText(items, m, m.code)}</b></p>
+                <p className="mt-1 text-[14px]"><span className="text-bad">{m.given ? ansText(items, m, m.given) : m.mod === "Konjugation" ? "falsch" : "keine Antwort"}</span><span className="text-mute"> → </span><b className="rounded bg-mark px-1">{ansText(items, m, m.code)}</b></p>
                 {m.ev && <p className="mt-1 text-[13px] text-ink-2">{m.ev}</p>}
-                <Link href={m.href} className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold underline">Teil öffnen</Link>
+                <Link href={m.href} className="mt-1 inline-flex min-h-11 items-center text-sm font-semibold underline">{m.mod === "Konjugation" ? "Regeln öffnen" : m.mod === "Lesen" ? "Text öffnen" : "Teil öffnen"}</Link>
               </li>
             ))}
             {!all && misses.length > 15 && <li className="py-2"><button onClick={() => setAll(true)} className="min-h-11 text-sm font-semibold underline">Alle {misses.length} zeigen</button></li>}
@@ -42,7 +42,7 @@ export function Fehlerheft() {
           <aside className="order-1 flex flex-col gap-3 md:order-2">
             <Card className="flex flex-col gap-2">
               <div className="font-serif text-5xl leading-none font-semibold">{misses.length}</div>
-              <div className="text-[15px] text-ink-2">offene Fehler · {misses.filter((m) => m.mod === "Lesen").length} Lesen, {misses.filter((m) => m.mod === "Hören").length} Hören{fixedCount ? ` · ${fixedCount} korrigiert` : ""}</div>
+              <div className="text-[15px] text-ink-2">offene Fehler · {misses.filter((m) => m.mod === "Lesen").length} Lesen, {misses.filter((m) => m.mod === "Hören").length} Hören, {misses.filter((m) => m.mod === "Konjugation").length} Konjugation{fixedCount ? ` · ${fixedCount} korrigiert` : ""}</div>
               <Primary href="/fehlerheft/ueben/" className="mt-1">{Math.min(8, misses.length)} Fehler üben</Primary>
               <En>Practise {Math.min(8, misses.length)} mistakes (about 5 minutes)</En>
             </Card>
