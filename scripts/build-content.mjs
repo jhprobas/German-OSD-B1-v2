@@ -115,6 +115,20 @@ const words = Object.fromEntries(Object.entries(dict).map(([k, e]) => {
 }));
 out(path.join(root, 'src/content/words.json'), words);
 
+// Items for the Fehlerheft: key "L-<set>-<teil>" or "H-<set>-<teil>" -> [title, map, items]; item = [n, question, answerCode, evidence, options?]
+const RF = { R: 'Richtig', F: 'Falsch' }, JN = { J: 'Ja', N: 'Nein' };
+const itemsOut = {};
+sets.forEach((s, si) => {
+  s.lesen.forEach((p) => {
+    const m = p.type === 'rf' ? RF : p.type === 'jn' ? JN : p.type === 'match' ? { ...Object.fromEntries((p.ads || []).map((a) => [a[0], `${a[0]}: ${a[1]}`])), 0: 'keine passende Anzeige' } : {};
+    itemsOut[`L-${si + 1}-${p.n}`] = [p.title, m, p.items.map((it) => [it.n, it.q, it.a, it.ev || '', p.type === 'abc' ? it.o : undefined])];
+  });
+  hoeren[si].forEach((p) => {
+    itemsOut[`H-${si + 1}-${p.n}`] = [p.title, { ...RF }, p.items.map((it) => [it.n, it.q, it.a, '', it.type === 'who' ? p.who : it.type === 'rf' ? undefined : it.o])];
+  });
+});
+out(path.join(root, 'public/content/items.json'), itemsOut);
+
 // Lookup for tooltips and search: key -> [base, article, meanings(<=3), level]. Function words from 1.x.
 const FW = read('fw.json');
 const lookup = {};

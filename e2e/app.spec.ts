@@ -295,3 +295,23 @@ test("Einstufung: 15 questions, result with a start suggestion and skip option",
   await page.goto("/profil/");
   await expect(page.getByText("Einstufung", { exact: true })).toBeVisible();
 });
+
+test("Fehlerheft: wrong answers are collected and can be practised", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/ueben/lesen/2/1/");
+  for (let i = 0; i < 6; i++) {
+    await page.getByRole("group", { name: "Antworten" }).getByRole("radio").first().check();
+    if (i < 5) await page.getByRole("button", { name: "Weiter", exact: true }).click();
+  }
+  await page.getByRole("button", { name: "Auswerten" }).click();
+  await page.goto("/fehlerheft/");
+  await expect(page.getByRole("heading", { name: "Fehlerheft" })).toBeVisible();
+  await expect(page.getByText(/offene Fehler/).first()).toBeVisible();
+  await noOverflow(page);
+  const res = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(res.violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""))).toEqual([]);
+  await page.getByRole("link", { name: /Fehler üben/ }).click();
+  await page.waitForURL("**/fehlerheft/ueben/");
+  await page.getByRole("radio").first().click();
+  await expect(page.getByText(/Richtig\.|Noch nicht\./)).toBeVisible();
+});

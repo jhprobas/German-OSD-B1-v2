@@ -14,7 +14,8 @@ const STUFE = ["", "Grundlagen", "Teil für Teil", "Unter Zeit", "Generalprobe"]
 
 export function Heute({ sets, lessons }: { sets: SetLite[]; lessons: Record<Level, string[][]> }) {
   const h = useHydrated(); const router = useRouter();
-  const { profile, attempts, strategies, srs, days, history } = useStore();
+  const { profile, attempts, strategies, srs, days, history, fixed } = useStore();
+  const openMiss = Math.max(0, Object.entries(attempts).reduce((n, [k, a]) => n + (/^[LH]-\d+-\d+$/.test(k) && a.done ? a.total - a.correct : 0), 0) - Object.keys(fixed).length);
   useEffect(() => { if (h && !profile.onboarded) router.replace("/willkommen/"); }, [h, profile.onboarded, router]);
   const now = useNow();
   const lesenUnits = useMemo(() => lesenPath(attempts, strategies, sets), [attempts, strategies, sets]);
@@ -96,6 +97,7 @@ export function Heute({ sets, lessons }: { sets: SetLite[]; lessons: Record<Leve
         </Card>
       </div>
 
+      {h && openMiss > 0 && <Link href="/fehlerheft/" className="flex min-h-14 items-center justify-between rounded-2xl border border-line bg-card px-4 text-[15px] hover:bg-fog"><span><b>Fehlerheft</b> · {openMiss} offene Fehler<span className="block text-[13px] text-mute">Falsche Antworten noch einmal üben, ca. 5 Min.</span></span><Icon name="chev" size={18} /></Link>}
       <Card className="flex flex-col gap-4">
         <div className="flex items-center justify-between"><h2 className="text-base font-semibold md:text-lg">Dein Weg</h2><Link href="/lernpfad/" className="text-sm font-semibold underline-offset-4 hover:underline">Lernpfad öffnen</Link></div>
         <div className="grid grid-cols-2 gap-5 md:grid-cols-4">
