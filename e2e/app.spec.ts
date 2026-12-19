@@ -315,3 +315,13 @@ test("Fehlerheft: wrong answers are collected and can be practised", async ({ pa
   await page.getByRole("radio").first().click();
   await expect(page.getByText(/Richtig\.|Noch nicht\./)).toBeVisible();
 });
+
+for (const path of ["/", "/pruefungen/probe/", "/bibliothek/konjugation/", "/ueben/sprechen/1/1/", "/ueben/hoeren/2/1/", "/einstufung/", "/fehlerheft/"]) {
+  test(`dark mode contrast ${path}`, async ({ page }) => {
+    await onboard(page);
+    await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("b1praxis2") || "{}"); s.state.settings.dark = true; localStorage.setItem("b1praxis2", JSON.stringify(s)); });
+    await page.goto(path); await page.waitForTimeout(400);
+    const r = await new AxeBuilder({ page }).withRules(["color-contrast"]).analyze();
+    expect(r.violations.map((v) => v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | "))).toEqual([]);
+  });
+}

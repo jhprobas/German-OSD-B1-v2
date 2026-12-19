@@ -59,3 +59,6 @@ mark.ev { background: var(--mark); color: inherit; padding: 1px 0; border-radius
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
 }
+
+/* Muted text on the highlighter yellow needs more contrast, most of all in dark mode. */
+.bg-mark .text-mute { color: var(--ink-2); }

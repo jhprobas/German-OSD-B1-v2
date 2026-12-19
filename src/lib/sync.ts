@@ -35,14 +35,14 @@ let unsub: (() => void) | null = null;
 
 async function push(userId: string) {
   useSync.setState({ status: "syncing" });
-  const { error } = await supabase().from("user_progress").upsert({ user_id: userId, state: pick(useStore.getState()), app_version: "2.0.0-alpha" });
+  const { error } = await (await supabase()).from("user_progress").upsert({ user_id: userId, state: pick(useStore.getState()), app_version: "2.0.0-alpha" });
   useSync.setState(error ? { status: "error", error: error.message } : { status: "ok", lastSync: Date.now(), error: null });
 }
 
 async function start(session: Session) {
   const uid = session.user.id;
   useSync.setState({ session, status: "syncing" });
-  const { data, error } = await supabase().from("user_progress").select("state").eq("user_id", uid).maybeSingle();
+  const { data, error } = await (await supabase()).from("user_progress").select("state").eq("user_id", uid).maybeSingle();
   if (error) { useSync.setState({ status: "error", error: error.message }); return; }
   const merged = merge(pick(useStore.getState()), (data?.state as Partial<Synced>) || null);
   useStore.setState(merged);
@@ -55,20 +55,21 @@ function stop() { unsub?.(); unsub = null; if (timer) clearTimeout(timer); useSy
 let started = false;
 export function initSync() {
   if (started || typeof window === "undefined") return; started = true;
-  const sb = supabase();
+  supabase().then((sb) => {
   sb.auth.getSession().then(({ data }) => { if (data.session) start(data.session); });
   sb.auth.onAuthStateChange((event, session) => {
     if (event === "SIGNED_IN" && session && session.user.id !== useSync.getState().session?.user.id) start(session);
     if (event === "SIGNED_OUT") stop();
     if (event === "TOKEN_REFRESHED" && session) useSync.setState({ session });
   });
+  });
 }
 
 const base = process.env.NEXT_PUBLIC_BASE_PATH || "";
 export async function sendLoginLink(email: string) {
-  return supabase().auth.signInWithOtp({ email, options: { emailRedirectTo: `${window.location.origin}${base}/profil/` } });
+  return (await supabase()).auth.signInWithOtp({ email, options: { emailRedirectTo: `${window.location.origin}${base}/profil/` } });
 }
 export async function verifyCode(email: string, token: string) {
-  return supabase().auth.verifyOtp({ email, token, type: "email" });
+  return (await supabase()).auth.verifyOtp({ email, token, type: "email" });
 }
-export async function signOut() { if (timer) { clearTimeout(timer); const s = useSync.getState().session; if (s) await push(s.user.id); } return supabase().auth.signOut(); }
+export async function signOut() { if (timer) { clearTimeout(timer); const s = useSync.getState().session; if (s) await push(s.user.id); } return (await supabase()).auth.signOut(); }
