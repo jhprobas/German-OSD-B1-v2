@@ -1,22 +1,25 @@
 // Lernpfad logic for Lesen: four Stufen, units unlock in order, 60 % to pass.
+import meta from "@/content/meta.json";
 import type { Attempt } from "./store";
 import { points30, PASS } from "./conv";
+
+const SETS = meta.sets;
 
 export type SetLite = { id: number; name: string; official: boolean; parts: { n: number; title: string; items: number; time: number }[]; hoeren: { n: number; title: string; items: number; audio: boolean }[]; schreiben: { n: number; title: string; words: number; time: number }[] };
 export type Unit = { id: string; stufe: 1 | 2 | 3 | 4; title: string; sub: string; done: boolean; locked: boolean; href: string; minutes: number; lockReason?: string };
 
 const pct = (a?: Attempt) => (a && a.done && a.total ? a.correct / a.total : 0);
-/** Best result for a Lesen Teil across the practice sets (2–20). Set 1 is kept for the Generalprobe. */
+/** Best result for a Lesen Teil across the practice sets (2 to the last set). Set 1 is kept for the Generalprobe. */
 export const bestPart = (attempts: Record<string, Attempt>, teil: number) => {
   let best = 0;
-  for (let s = 2; s <= 20; s++) best = Math.max(best, pct(attempts[`L-${s}-${teil}`]));
+  for (let s = 2; s <= SETS; s++) best = Math.max(best, pct(attempts[`L-${s}-${teil}`]));
   return best;
 };
 /** Next practice set for a Teil: the first not yet tried, else the weakest. */
 export const nextSetFor = (attempts: Record<string, Attempt>, teil: number) => {
-  for (let s = 2; s <= 20; s++) if (!attempts[`L-${s}-${teil}`]?.done) return s;
+  for (let s = 2; s <= SETS; s++) if (!attempts[`L-${s}-${teil}`]?.done) return s;
   let w = 2, ws = 2;
-  for (let s = 2; s <= 20; s++) { const p = pct(attempts[`L-${s}-${teil}`]); if (p < ws) { ws = p; w = s; } }
+  for (let s = 2; s <= SETS; s++) { const p = pct(attempts[`L-${s}-${teil}`]); if (p < ws) { ws = p; w = s; } }
   return w;
 };
 
@@ -38,7 +41,7 @@ export function lesenPath(attempts: Record<string, Attempt>, strategies: Record<
   // Stufe 3: Unter Zeit — a whole Lesen (5 Teile) of one practice set with ≥ 60 points.
   const full = (s: number) => [1, 2, 3, 4, 5].every((t) => attempts[`L-${s}-${t}`]?.done);
   const fullPts = (s: number) => points30([1, 2, 3, 4, 5].reduce((c, t) => c + (attempts[`L-${s}-${t}`]?.correct || 0), 0));
-  let s3set = 2; for (let s = 2; s <= 20; s++) if (!full(s)) { s3set = s; break; }
+  let s3set = 2; for (let s = 2; s <= SETS; s++) if (!full(s)) { s3set = s; break; }
   const s3done = Array.from({ length: 19 }, (_, i) => i + 2).filter((s) => full(s) && fullPts(s) >= PASS).length >= 2;
   units.push({ id: "s3", stufe: 3, title: "Ganzes Lesen, 65 Minuten", sub: "Zweimal 60 Punkte schaffen", done: s3done, locked: !s2, lockReason: "Öffnet sich nach Stufe 2", href: `/pruefungen/${s3set}/`, minutes: 65 });
   // Stufe 4: Generalprobe — the official set.
@@ -55,7 +58,7 @@ export function lesenPoints(attempts: Record<string, Attempt>) {
   const items = [6, 6, 7, 7, 4]; let any = false, c = 0;
   items.forEach((n, i) => {
     let best = 0;
-    for (let s = 1; s <= 20; s++) { const a = attempts[`L-${s}-${i + 1}`]; if (a?.done && a.total) { any = true; best = Math.max(best, a.correct / a.total); } }
+    for (let s = 1; s <= SETS; s++) { const a = attempts[`L-${s}-${i + 1}`]; if (a?.done && a.total) { any = true; best = Math.max(best, a.correct / a.total); } }
     c += best * n;
   });
   return any ? points30(c) : null;
@@ -66,11 +69,11 @@ export const HOEREN_TITLES = ["Fünf kurze Texte", "Vortrag oder Führung", "Ges
 const H_ITEMS = [10, 5, 7, 8];
 const H_MIN = [10, 8, 8, 12];
 const hPct = (attempts: Record<string, Attempt>, s: number, t: number) => pct(attempts[`H-${s}-${t}`]);
-export const bestHPart = (attempts: Record<string, Attempt>, teil: number) => { let b = 0; for (let s = 2; s <= 20; s++) b = Math.max(b, hPct(attempts, s, teil)); return b; };
+export const bestHPart = (attempts: Record<string, Attempt>, teil: number) => { let b = 0; for (let s = 2; s <= SETS; s++) b = Math.max(b, hPct(attempts, s, teil)); return b; };
 export const nextHSetFor = (attempts: Record<string, Attempt>, teil: number) => {
-  for (let s = 2; s <= 20; s++) if (!attempts[`H-${s}-${teil}`]?.done) return s;
+  for (let s = 2; s <= SETS; s++) if (!attempts[`H-${s}-${teil}`]?.done) return s;
   let w = 2, ws = 2;
-  for (let s = 2; s <= 20; s++) { const p = hPct(attempts, s, teil); if (p < ws) { ws = p; w = s; } }
+  for (let s = 2; s <= SETS; s++) { const p = hPct(attempts, s, teil); if (p < ws) { ws = p; w = s; } }
   return w;
 };
 
@@ -86,7 +89,7 @@ export function hoerenPath(attempts: Record<string, Attempt>, strategies: Record
   const s2 = units.filter((u) => u.stufe === 2).every((u) => u.done);
   const full = (s: number) => [1, 2, 3, 4].every((t) => attempts[`H-${s}-${t}`]?.done);
   const fullPts = (s: number) => points30([1, 2, 3, 4].reduce((c, t) => c + (attempts[`H-${s}-${t}`]?.correct || 0), 0));
-  let s3set = 2; for (let s = 2; s <= 20; s++) if (!full(s)) { s3set = s; break; }
+  let s3set = 2; for (let s = 2; s <= SETS; s++) if (!full(s)) { s3set = s; break; }
   const s3done = Array.from({ length: 19 }, (_, i) => i + 2).filter((s) => full(s) && fullPts(s) >= PASS).length >= 2;
   units.push({ id: "h3", stufe: 3, title: "Ganzes Hören, 40 Minuten", sub: "Zweimal 60 Punkte schaffen", done: s3done, locked: !s2, lockReason: "Öffnet sich nach Stufe 2", href: `/pruefungen/${s3set}/`, minutes: 40 });
   const g = full(1) && fullPts(1) >= PASS;
@@ -99,7 +102,7 @@ export function hoerenPoints(attempts: Record<string, Attempt>) {
   let any = false, c = 0;
   H_ITEMS.forEach((n, i) => {
     let best = 0;
-    for (let s = 1; s <= 20; s++) { const a = attempts[`H-${s}-${i + 1}`]; if (a?.done && a.total) { any = true; best = Math.max(best, a.correct / a.total); } }
+    for (let s = 1; s <= SETS; s++) { const a = attempts[`H-${s}-${i + 1}`]; if (a?.done && a.total) { any = true; best = Math.max(best, a.correct / a.total); } }
     c += best * n;
   });
   return any ? points30(c) : null;
@@ -110,11 +113,11 @@ export const SCHREIBEN_TITLES = ["E-Mail an einen Freund", "Meinung im Gästebuc
 const S_MIN = [20, 25, 15];
 export const S_OK = 0.75; // share of criteria needed for a Teil to count as done
 const sPct = (attempts: Record<string, Attempt>, s: number, t: number) => pct(attempts[`S-${s}-${t}`]);
-export const bestSPart = (attempts: Record<string, Attempt>, teil: number) => { let b = 0; for (let s = 2; s <= 20; s++) b = Math.max(b, sPct(attempts, s, teil)); return b; };
+export const bestSPart = (attempts: Record<string, Attempt>, teil: number) => { let b = 0; for (let s = 2; s <= SETS; s++) b = Math.max(b, sPct(attempts, s, teil)); return b; };
 export const nextSSetFor = (attempts: Record<string, Attempt>, teil: number) => {
-  for (let s = 2; s <= 20; s++) if (!attempts[`S-${s}-${teil}`]?.done) return s;
+  for (let s = 2; s <= SETS; s++) if (!attempts[`S-${s}-${teil}`]?.done) return s;
   let w = 2, ws = 2;
-  for (let s = 2; s <= 20; s++) { const p = sPct(attempts, s, teil); if (p < ws) { ws = p; w = s; } }
+  for (let s = 2; s <= SETS; s++) { const p = sPct(attempts, s, teil); if (p < ws) { ws = p; w = s; } }
   return w;
 };
 
@@ -130,7 +133,7 @@ export function schreibenPath(attempts: Record<string, Attempt>, strategies: Rec
   const s2 = units.filter((u) => u.stufe === 2).every((u) => u.done);
   const full = (s: number) => [1, 2, 3].every((t) => attempts[`S-${s}-${t}`]?.done);
   const fullOk = (s: number) => [1, 2, 3].every((t) => sPct(attempts, s, t) >= S_OK);
-  let s3set = 2; for (let s = 2; s <= 20; s++) if (!full(s)) { s3set = s; break; }
+  let s3set = 2; for (let s = 2; s <= SETS; s++) if (!full(s)) { s3set = s; break; }
   const s3done = Array.from({ length: 19 }, (_, i) => i + 2).filter((s) => full(s) && fullOk(s)).length >= 2;
   units.push({ id: "w3", stufe: 3, title: "Alle drei Texte, 60 Minuten", sub: "Zweimal alle Kriterien schaffen", done: s3done, locked: !s2, lockReason: "Öffnet sich nach Stufe 2", href: `/pruefungen/${s3set}/`, minutes: 60 });
   units.push({ id: "w4", stufe: 4, title: "Generalprobe: Modellsatz", sub: "Offizieller Satz, alle 3 Texte", done: full(1) && fullOk(1), locked: !s3done, lockReason: "Öffnet sich nach Stufe 3", href: "/pruefungen/probe/", minutes: 60 });
@@ -140,7 +143,7 @@ export function schreibenPath(attempts: Record<string, Attempt>, strategies: Rec
 /** Schreiben readiness: share of criteria met (best per Teil, weighted 1:1:1), shown on the same 0–100 scale. It is a self-check, not an ÖSD mark. */
 export function schreibenPoints(attempts: Record<string, Attempt>) {
   let any = false, c = 0;
-  [1, 2, 3].forEach((t) => { let b = 0; for (let s = 1; s <= 20; s++) { const a = attempts[`S-${s}-${t}`]; if (a?.done && a.total) { any = true; b = Math.max(b, a.correct / a.total); } } c += b; });
+  [1, 2, 3].forEach((t) => { let b = 0; for (let s = 1; s <= SETS; s++) { const a = attempts[`S-${s}-${t}`]; if (a?.done && a.total) { any = true; b = Math.max(b, a.correct / a.total); } } c += b; });
   return any ? Math.round((c / 3) * 100) : null;
 }
 

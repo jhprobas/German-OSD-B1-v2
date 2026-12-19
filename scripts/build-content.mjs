@@ -23,7 +23,7 @@ const Entry = z.tuple([z.string(), z.string(), z.array(z.string()).min(1), z.str
 const Ex = z.tuple([z.array(z.string()).min(1), z.array(z.tuple([z.string(), z.string()])), z.array(z.any()).optional()]);
 
 const data = read('data.json');
-const sets = z.array(Set).length(20).parse(data.sets);
+const sets = z.array(Set).min(20).parse(data.sets);
 const dict = z.record(z.string(), Entry).parse(read('dict.json'));
 const ex = z.record(z.string(), Ex.or(z.array(z.any()))).parse(read('ex.json'));
 const extra = z.record(z.string(), Entry).parse(read('extra.json'));
@@ -46,6 +46,7 @@ out(path.join(root, 'src/content/sets.json'), sets.map((s, i) => ({
   lesen: s.lesen, hoeren: s.hoeren.map((h) => ({ n: h.n, title: h.title, plays: h.plays, items: h.items.length })),
 })));
 out(path.join(root, 'src/content/conv.json'), data.conv);
+out(path.join(root, 'src/content/meta.json'), { sets: sets.length });
 // ---- Hören: full parts per set (items, transcript, computer-voice script where there is no recording).
 const HItem = z.object({ n: z.number(), q: z.string(), a: z.string(), g: z.string().optional(), type: z.enum(['rf', 'abc', 'who']).optional(), o: z.array(z.string()).optional() });
 const HPart = z.object({
@@ -124,4 +125,4 @@ for (const lv of levels) lessons[lv].forEach((ks, i) => ks.forEach((k) => { less
 out(path.join(root, 'public/content/lookup.json'), { v: 1, words: lookup, fw: FW, lessonOf });
 
 const counts = Object.fromEntries(levels.map((lv) => [lv, lessons[lv].length]));
-console.log(`content ok: 20 sets, 60 Schreiben tasks, 21+36+3 Sprechen tasks, 80 Hören parts, ${Object.keys(words).length} words, lessons ${JSON.stringify(counts)}, lookup ${Object.keys(lookup).length}`);
+console.log(`content ok: ${sets.length} sets, ${sets.length * 3} Schreiben tasks, 21+36+3 Sprechen tasks, ${sets.length * 4} Hören parts, ${Object.keys(words).length} words, lessons ${JSON.stringify(counts)}, lookup ${Object.keys(lookup).length}`);

@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import meta from "@/content/meta.json";
 import { useStore, useHydrated } from "@/lib/store";
 import { points30, PASS } from "@/lib/conv";
 import type { SetLite } from "@/lib/path";
@@ -28,13 +29,13 @@ export function Pruefungen({ sets }: { sets: SetLite[] }) {
   const rows = sets.map((s) => ({ s, l: lesenOf(attempts, s.id), hh: hoerenOf(attempts, s.id) })).filter(({ l }) => f === "alle" || (f === "offen" ? l.done < 5 : l.pts != null && l.pts < PASS));
   return (
     <>
-      <PageHead title="Prüfungen" sub="20 Übungssätze im ÖSD-Format. Alle vier Module sind da." />
+      <PageHead title="Prüfungen" sub={`${sets.length} Sätze im ÖSD-Format, einer davon der Original-Modellsatz. Alle vier Module sind da.`} />
       <section className="mb-5 flex flex-col gap-2 rounded-[20px] bg-ink p-5 text-paper md:flex-row md:items-center md:gap-6 md:p-7">
         <div className="flex-1"><div className="text-[13px] opacity-80">Stufe 4 · Generalprobe</div><h2 className="mt-0.5 font-serif text-2xl leading-tight font-semibold md:text-[28px]">Offizieller Modellsatz</h2><p className="mt-1 text-sm opacity-85">Alle vier Module der Reihe nach, mit Gesamtergebnis. Am besten erst nach Stufe 3.</p></div>
         <Link href="/pruefungen/probe/" className="flex min-h-12 items-center justify-center rounded-[14px] bg-paper px-6 font-semibold text-ink">Öffnen</Link>
       </section>
       <div role="group" aria-label="Filter" className="mb-2 flex gap-2">
-        {([["alle", "Alle 20"], ["offen", "Offen"], ["unter", "Unter 60"]] as const).map(([k, l]) => (
+        {([["alle", `Alle ${sets.length}`], ["offen", "Offen"], ["unter", "Unter 60"]] as const).map(([k, l]) => (
           <button key={k} aria-pressed={f === k} onClick={() => setF(k)} className={`rounded-full border px-3.5 py-1.5 text-sm ${f === k ? "border-ink bg-ink font-semibold text-paper" : "border-line"}`}>{l}</button>
         ))}
       </div>
@@ -63,7 +64,7 @@ export function SetDetail({ set }: { set: SetLite }) {
   return (
     <>
       <Link href="/pruefungen/" className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-ink-2"><Icon name="back" size={16} />Alle Sätze</Link>
-      <PageHead title={set.name} sub={`Satz ${set.id} von 20${set.official ? " · Original-Modellsatz" : ""}`} />
+      <PageHead title={set.name} sub={`Satz ${set.id} von ${meta.sets}${set.official ? " · Original-Modellsatz" : ""}`} />
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="flex flex-col gap-3">
           <div className="flex items-start gap-3.5">
