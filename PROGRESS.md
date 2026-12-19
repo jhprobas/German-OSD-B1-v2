@@ -1,1 +1,0 @@
-- 2026-12-19: dark-mode contrast fix (muted text on highlighter), dark axe tests on 7 screens, Supabase client loaded on demand (first load about 253 to 190 KB gz).
