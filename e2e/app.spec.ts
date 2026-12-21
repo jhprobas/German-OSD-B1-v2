@@ -433,3 +433,14 @@ test("word tip always fits on screen (top, middle and bottom words)", async ({ p
     await page.keyboard.press("Escape");
   }
 });
+
+test("strategy cards have a back button from card 2 on", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/lernpfad/strategie/1/");
+  await expect(page.getByRole("link", { name: /Zurück zu Karte/ })).toHaveCount(0);
+  await page.getByRole("button", { name: /Verstanden, nächste Karte/ }).click();
+  await page.waitForURL("**/strategie/2/");
+  await page.getByRole("link", { name: "Zurück zu Karte 1" }).click();
+  await page.waitForURL("**/strategie/1/");
+  await noOverflow(page);
+});

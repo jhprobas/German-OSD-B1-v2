@@ -3,7 +3,8 @@ import { useRouter } from "next/navigation";
 import { STRATEGIES, HOEREN_STRATEGIES, SCHREIBEN_STRATEGIES, SPRECHEN_STRATEGIES } from "@/lib/strategies";
 import { useStore } from "@/lib/store";
 import { De } from "@/components/Words";
-import { FocusBar, Primary } from "@/components/ui";
+import { Icon } from "@/components/Icon";
+import { FocusBar, Primary, Secondary } from "@/components/ui";
 
 export function StrategyCard({ teil, mod = "lesen" }: { teil: number; mod?: "lesen" | "hoeren" | "schreiben" | "sprechen" }) {
   const list = { lesen: STRATEGIES, hoeren: HOEREN_STRATEGIES, schreiben: SCHREIBEN_STRATEGIES, sprechen: SPRECHEN_STRATEGIES }[mod], last = list.length;
@@ -30,7 +31,7 @@ export function StrategyCard({ teil, mod = "lesen" }: { teil: number; mod?: "les
           <De as="p" text={s.trap[0]} className="mt-1 text-[16px] leading-relaxed" />
           {settings.showEn && <p className="text-sm opacity-75" lang="en">{s.trap[1]}</p>}
         </section>
-        <div className="mt-auto pt-2"><Primary className="w-full" onClick={done}>{teil < last ? "Verstanden, nächste Karte" : "Verstanden, zum Lernpfad"}</Primary></div>
+        <div className="mt-auto flex gap-2.5 pt-2">{teil > 1 && <Secondary href={`${base}${teil - 1}/`} aria-label={`Zurück zu Karte ${teil - 1}`} className="w-14 flex-none px-0"><Icon name="back" size={18} /></Secondary>}<Primary className="flex-1" onClick={done}>{teil < last ? "Verstanden, nächste Karte" : "Verstanden, zum Lernpfad"}</Primary></div>
       </main>
     </>
   );
