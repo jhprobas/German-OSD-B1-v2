@@ -94,6 +94,7 @@ test("page translation (Chrome Translate) does not crash the app", async ({ page
   const errs: string[] = []; page.on("pageerror", (e) => errs.push(e.message));
   await onboard(page);
   await page.goto("/ueben/lesen/2/1/");
+  await page.waitForLoadState("networkidle"); await page.waitForTimeout(500); // the browser translates after the page has loaded
   const tr = () => page.evaluate(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); const ns: Text[] = []; while (w.nextNode()) ns.push(w.currentNode as Text); for (const n of ns) { if (!n.nodeValue?.trim() || !n.parentNode || n.parentElement?.closest("[translate=no]")) continue; const f = document.createElement("font"); f.textContent = n.nodeValue; n.parentNode.replaceChild(f, n); } });
   for (let i = 0; i < 3; i++) { await tr(); await page.getByRole("group", { name: "Antworten" }).getByRole("radio").first().check(); await tr(); await page.getByRole("button", { name: "Weiter", exact: true }).click(); }
   await tr(); await page.getByRole("button", { name: /Jetzt abgeben/ }).click();
@@ -390,3 +391,16 @@ for (const path of ["/", "/pruefungen/probe/", "/bibliothek/konjugation/", "/ueb
     expect(r.violations.map((v) => v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | "))).toEqual([]);
   });
 }
+
+test("word tip shows meanings, synonyms and 3 examples, and stays open while scrolling inside", async ({ page, isMobile }) => {
+  await onboard(page);
+  await page.goto("/ueben/lesen/2/1/");
+  if (isMobile) await page.getByRole("tab", { name: "Text" }).click();
+  await page.locator(".w", { hasText: /^Wohnungssuche$/ }).first().click({ clickCount: 3 });
+  const tip = page.getByRole("dialog", { name: /Bedeutung von/ });
+  await expect(tip).toContainText("Synonyme");
+  await expect(tip).toContainText("Beispiele");
+  await expect(tip.getByRole("button", { name: /Beispiel \d anhören/ })).toHaveCount(3);
+  await tip.evaluate((el) => { el.scrollTop = 200; el.dispatchEvent(new Event("scroll")); });
+  await expect(tip).toBeVisible();
+});

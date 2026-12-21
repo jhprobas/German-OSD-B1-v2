@@ -1,6 +1,6 @@
 "use client";
 // Word lookup for tooltips and search. Ported from 1.x: inflections, participles, compounds.
-type Entry = [string, string, string[], string];
+type Entry = [string, string, string[], string, string?]; // base, article, meanings, level, dictionary key (when found directly)
 type Data = { words: Record<string, Entry>; fw: Record<string, string[]>; lessonOf: Record<string, string> };
 let data: Data | null = null;
 let loading: Promise<Data> | null = null;
@@ -21,7 +21,7 @@ function look0(d: Data, w: string): Entry | null {
   tr.slice().forEach((t) => tr.push(t + "en", t + "n", t + "e"));
   if (k.startsWith("ge") && k.length > 5) { const r = k.slice(2); tr.push(r, r.replace(/t$/, "en")); }
   tr.slice().forEach((t) => { const m = t.match(/^(.*)ä(.*)$/); if (m) tr.push(m[1] + "a" + m[2]); });
-  for (const t of tr) if (d.words[t]) return d.words[t];
+  for (const t of tr) { const w = d.words[t]; if (w) return [w[0], w[1], w[2], w[3], t]; }
   if (d.fw[k]) return [k, "", d.fw[k], "A1"];
   return null;
 }
@@ -49,3 +49,13 @@ export function look(w: string): Entry | null {
   return null;
 }
 export const lessonOf = (key: string) => data?.lessonOf[key];
+
+/** Example sentences [de, en][] and synonyms [de, en][] for a dictionary key, loaded per first letter. */
+export type Extra = [[string, string][], [string, string][]];
+const shards: Record<string, Promise<Record<string, Extra>>> = {};
+const shardOf = (k: string) => (/^[a-zäöüß]/.test(k[0]) ? k[0].replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss") : "_");
+export function loadExtra(key: string): Promise<Extra | null> {
+  const s = shardOf(key);
+  shards[s] ||= fetch(`${base}/content/ex/${s}.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  return shards[s].then((d) => d[key] ?? null);
+}

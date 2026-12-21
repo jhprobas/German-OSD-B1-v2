@@ -2,7 +2,7 @@
 // Every German word is tappable: double-tap on a phone, triple-click on a computer (as in 1.x).
 // The tooltip shows the base form, up to 3 meanings, and reads the word aloud.
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { loadLookup, look } from "@/lib/lookup";
+import { loadLookup, look, loadExtra, type Extra } from "@/lib/lookup";
 import { speak } from "@/lib/speech";
 import { useStore } from "@/lib/store";
 import { Icon } from "./Icon";
@@ -12,6 +12,7 @@ const Ctx = createContext<(el: HTMLElement) => void>(() => {});
 
 export function WordTipProvider({ children }: { children: React.ReactNode }) {
   const [tip, setTip] = useState<Tip>(null);
+  const [extra, setExtra] = useState<{ key: string; x: Extra | null } | null>(null);
   const settings = useStore((s) => s.settings);
   const ref = useRef<HTMLDivElement>(null);
   const show = useCallback((el: HTMLElement) => {
@@ -20,24 +21,29 @@ export function WordTipProvider({ children }: { children: React.ReactNode }) {
     document.querySelectorAll(".w.hit").forEach((x) => x.classList.remove("hit")); el.classList.add("hit");
     loadLookup().then(() => {
       const r = el.getBoundingClientRect(); const below = r.top < 190;
-      setTip({ word, x: r.left + r.width / 2, y: below ? r.bottom + 10 : r.top - 10, below, entry: look(word) });
+      const entry = look(word);
+      setTip({ word, x: r.left + r.width / 2, y: below ? r.bottom + 10 : r.top - 10, below, entry });
+      const key = entry?.[4];
+      if (key) loadExtra(key).then((x) => setExtra({ key, x })); else setExtra(null);
     });
   }, []);
   useEffect(() => {
     if (!tip) return;
     const close = (e: Event) => { if (ref.current && !ref.current.contains(e.target as Node)) { setTip(null); document.querySelectorAll(".w.hit").forEach((x) => x.classList.remove("hit")); } };
+    const closeScroll = (e: Event) => { if (ref.current && e.target instanceof Node && ref.current.contains(e.target)) return; setTip(null); };
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setTip(null); };
-    const t = setTimeout(() => { document.addEventListener("pointerdown", close); window.addEventListener("scroll", close, { passive: true, capture: true }); document.addEventListener("keydown", esc); }, 0);
-    return () => { clearTimeout(t); document.removeEventListener("pointerdown", close); window.removeEventListener("scroll", close, { capture: true }); document.removeEventListener("keydown", esc); };
+    const t = setTimeout(() => { document.addEventListener("pointerdown", close); window.addEventListener("scroll", closeScroll, { passive: true, capture: true }); document.addEventListener("keydown", esc); }, 0);
+    return () => { clearTimeout(t); document.removeEventListener("pointerdown", close); window.removeEventListener("scroll", closeScroll, { capture: true }); document.removeEventListener("keydown", esc); };
   }, [tip]);
   const e = tip?.entry;
+  const x = extra && e?.[4] === extra.key ? extra.x : null;
   return (
     <Ctx.Provider value={show}>
       {children}
       {tip && (
         <div ref={ref} role="dialog" aria-label={`Bedeutung von ${tip.word}`}
-          className="fixed z-[100] w-[min(300px,calc(100vw-16px))] rounded-[14px] bg-ink p-3.5 text-[14px] leading-snug text-paper shadow-[0_10px_28px_rgba(0,0,0,.25)]"
-          style={{ left: Math.max(8, Math.min(tip.x - 150, (typeof window !== "undefined" ? window.innerWidth : 400) - 308)), top: tip.y, transform: tip.below ? undefined : "translateY(-100%)" }}>
+          className="fixed z-[100] max-h-[min(70vh,480px)] w-[min(320px,calc(100vw-16px))] overflow-y-auto overscroll-contain rounded-[14px] bg-ink p-3.5 text-[14px] leading-snug text-paper shadow-[0_10px_28px_rgba(0,0,0,.25)]"
+          style={{ left: Math.max(8, Math.min(tip.x - 160, (typeof window !== "undefined" ? window.innerWidth : 400) - 328)), top: tip.y, transform: tip.below ? undefined : "translateY(-100%)" }}>
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
               <div className="font-serif text-[23px] leading-tight font-semibold break-words">{tip.word}</div>
@@ -48,6 +54,22 @@ export function WordTipProvider({ children }: { children: React.ReactNode }) {
           <ol className="mt-2 space-y-0.5">
             {(e ? e[2] : ["Noch nicht im Wörterbuch"]).slice(0, 3).map((m, i) => <li key={i}><b className="mr-1.5 opacity-60">{i + 1}</b>{m}</li>)}
           </ol>
+          {x && x[1].length > 0 && (
+            <div className="mt-3 border-t border-white/20 pt-2.5">
+              <div className="text-xs font-semibold opacity-70">Synonyme</div>
+              <ul className="mt-1 flex flex-wrap gap-1.5">{x[1].map(([de, en]) => <li key={de} className="rounded-full bg-white/10 px-2.5 py-1 text-[13px]"><span lang="de">{de}</span>{settings.showEn && <span lang="en" className="opacity-70"> · {en}</span>}</li>)}</ul>
+            </div>
+          )}
+          {x && x[0].length > 0 && (
+            <div className="mt-3 border-t border-white/20 pt-2.5">
+              <div className="text-xs font-semibold opacity-70">Beispiele</div>
+              <ol className="mt-1 space-y-2">{x[0].map(([de, en], i) => (
+                <li key={i} className="flex items-start gap-2">
+                  <span className="min-w-0 flex-1"><span lang="de" className="block">{de}</span>{settings.showEn && <span lang="en" className="block text-[13px] opacity-70">{en}</span>}</span>
+                  <button aria-label={`Beispiel ${i + 1} anhören`} onClick={() => speak(de, settings)} className="flex size-11 flex-none items-center justify-center rounded-full bg-white/10"><Icon name="speaker" size={16} /></button>
+                </li>))}</ol>
+            </div>
+          )}
         </div>
       )}
     </Ctx.Provider>

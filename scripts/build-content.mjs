@@ -138,5 +138,11 @@ const lessonOf = {};
 for (const lv of levels) lessons[lv].forEach((ks, i) => ks.forEach((k) => { lessonOf[k] = `${lv}-${i + 1}`; }));
 out(path.join(root, 'public/content/lookup.json'), { v: 1, words: lookup, fw: FW, lessonOf });
 
+// Synonyms and example sentences for the word tooltip, split by first letter so a tap loads ~30 KB, not 2 MB.
+const shard = (k) => (/^[a-zäöüß]/.test(k[0]) ? k[0].replace('ä', 'ae').replace('ö', 'oe').replace('ü', 'ue').replace('ß', 'ss') : '_');
+const exOut = {};
+for (const [k, e] of Object.entries(ex)) { if (!Array.isArray(e) || !Array.isArray(e[1])) continue; (exOut[shard(k)] ||= {})[k] = [e[1].slice(0, 3), (e[2] || []).slice(0, 3)]; }
+for (const [s, d] of Object.entries(exOut)) out(path.join(root, `public/content/ex/${s}.json`), d);
+
 const counts = Object.fromEntries(levels.map((lv) => [lv, lessons[lv].length]));
 console.log(`content ok: ${sets.length} sets, ${sets.length * 3} Schreiben tasks, 21+36+3 Sprechen tasks, ${sets.length * 4} Hören parts, ${Object.keys(words).length} words, lessons ${JSON.stringify(counts)}, lookup ${Object.keys(lookup).length}`);
