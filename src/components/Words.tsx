@@ -1,13 +1,13 @@
 "use client";
 // Every German word is tappable: double-tap on a phone, triple-click on a computer (as in 1.x).
 // The tooltip shows the base form, up to 3 meanings, and reads the word aloud.
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { loadLookup, look, loadExtra, type Extra } from "@/lib/lookup";
 import { speak } from "@/lib/speech";
 import { useStore } from "@/lib/store";
 import { Icon } from "./Icon";
 
-type Tip = { word: string; x: number; y: number; below: boolean; entry: ReturnType<typeof look> } | null;
+type Tip = { word: string; x: number; top: number; bottom: number; entry: ReturnType<typeof look> } | null;
 const Ctx = createContext<(el: HTMLElement) => void>(() => {});
 
 export function WordTipProvider({ children }: { children: React.ReactNode }) {
@@ -19,9 +19,8 @@ export function WordTipProvider({ children }: { children: React.ReactNode }) {
     const word = raw.replace(/^[^\p{L}]+|[^\p{L}-]+$/gu, "");
     if (!word) return;
     loadLookup().then(() => {
-      const below = r.top < 190;
       const entry = look(word);
-      setTip({ word, x: r.left + r.width / 2, y: below ? r.bottom + 10 : r.top - 10, below, entry });
+      setTip({ word, x: r.left + r.width / 2, top: r.top, bottom: r.bottom, entry });
       const key = entry?.[4];
       if (key) loadExtra(key).then((x) => setExtra({ key, x })); else setExtra(null);
     });
@@ -67,6 +66,24 @@ export function WordTipProvider({ children }: { children: React.ReactNode }) {
     const t = setTimeout(() => { document.addEventListener("pointerdown", close); window.addEventListener("scroll", closeScroll, { passive: true, capture: true }); document.addEventListener("keydown", esc); }, 0);
     return () => { clearTimeout(t); document.removeEventListener("pointerdown", close); window.removeEventListener("scroll", closeScroll, { capture: true }); document.removeEventListener("keydown", esc); };
   }, [tip]);
+  // Place the tip where it fits: below the word, else above, else on the side with more room (then it scrolls).
+  const [pos, setPos] = useState<{ top: number; maxH: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current; if (!tip || !el) { setPos(null); return; }
+    const place = () => {
+      const vh = window.innerHeight, gap = 10, edge = 8;
+      const cap = Math.min(vh * 0.7, 480);
+      const h = Math.min(el.scrollHeight, cap);
+      const below = vh - tip.bottom - gap - edge, above = tip.top - gap - edge;
+      if (h <= below) setPos({ top: tip.bottom + gap, maxH: cap });
+      else if (h <= above) setPos({ top: tip.top - gap - h, maxH: cap });
+      else if (below >= above) setPos({ top: tip.bottom + gap, maxH: Math.max(120, below) });
+      else { const m = Math.max(120, above); setPos({ top: Math.max(edge, tip.top - gap - m), maxH: m }); }
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [tip, extra]);
   const e = tip?.entry;
   const x = extra && e?.[4] === extra.key ? extra.x : null;
   return (
@@ -74,8 +91,8 @@ export function WordTipProvider({ children }: { children: React.ReactNode }) {
       {children}
       {tip && (
         <div ref={ref} role="dialog" aria-label={`Bedeutung von ${tip.word}`}
-          className="fixed z-[100] max-h-[min(70vh,480px)] w-[min(320px,calc(100vw-16px))] overflow-y-auto overscroll-contain rounded-[14px] bg-ink p-3.5 text-[14px] leading-snug text-paper shadow-[0_10px_28px_rgba(0,0,0,.25)]"
-          style={{ left: Math.max(8, Math.min(tip.x - 160, (typeof window !== "undefined" ? window.innerWidth : 400) - 328)), top: tip.y, transform: tip.below ? undefined : "translateY(-100%)" }}>
+          className="fixed z-[100] w-[min(320px,calc(100vw-16px))] overflow-y-auto overscroll-contain rounded-[14px] bg-ink p-3.5 text-[14px] leading-snug text-paper shadow-[0_10px_28px_rgba(0,0,0,.25)]"
+          style={{ left: Math.max(8, Math.min(tip.x - 160, (typeof window !== "undefined" ? window.innerWidth : 400) - 328)), top: pos?.top ?? tip.bottom + 10, maxHeight: pos?.maxH, visibility: pos ? "visible" : "hidden" }}>
           <div className="flex items-start gap-2">
             <div className="min-w-0 flex-1">
               <div className="font-serif text-[23px] leading-tight font-semibold break-words">{tip.word}</div>

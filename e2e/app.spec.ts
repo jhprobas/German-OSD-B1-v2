@@ -412,3 +412,24 @@ test("any German word on a screen opens the tip, e.g. the greeting heading", asy
   await page.mouse.click(box.x + 30, box.y + box.height / 2, { clickCount: 3 });
   await expect(page.getByRole("dialog", { name: /Bedeutung von (Guten|Gute)/ })).toBeVisible();
 });
+
+test("word tip always fits on screen (top, middle and bottom words)", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/lernpfad/strategie/1/");
+  await page.waitForLoadState("networkidle");
+  const vh = page.viewportSize()!.height;
+  const words = page.locator("main .w");
+  const n = await words.count();
+  expect(n).toBeGreaterThan(5);
+  for (const i of [0, Math.floor(n / 2), n - 1]) {
+    const w = words.nth(i); await w.scrollIntoViewIfNeeded();
+    await w.click({ clickCount: 3 });
+    const tip = page.getByRole("dialog", { name: /Bedeutung von/ });
+    await expect(tip).toBeVisible();
+    await page.waitForTimeout(400); // synonyms and examples load
+    const b = (await tip.boundingBox())!;
+    expect(b.y).toBeGreaterThanOrEqual(0);
+    expect(b.y + b.height).toBeLessThanOrEqual(vh);
+    await page.keyboard.press("Escape");
+  }
+});
