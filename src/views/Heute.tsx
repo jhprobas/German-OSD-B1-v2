@@ -1,4 +1,7 @@
 "use client";
+import { WordsWelcome } from "@/components/WordsWelcome";
+import { FormatGrid } from "@/components/FormatGrid";
+import { todayKey } from "@/lib/daily";
 import Link from "next/link";
 import { useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
@@ -10,7 +13,6 @@ import { Bar, Card, Secondary, Segments, Skeleton } from "@/components/ui";
 import { Countdown } from "@/components/Shell";
 import type { Level } from "@/lib/types";
 
-const STUFE = ["", "Grundlagen", "Teil für Teil", "Unter Zeit", "Generalprobe"];
 
 export function Heute({ sets, lessons }: { sets: SetLite[]; lessons: Record<Level, string[][]> }) {
   const h = useHydrated(); const router = useRouter();
@@ -34,8 +36,6 @@ export function Heute({ sets, lessons }: { sets: SetLite[]; lessons: Record<Leve
   const tied = mods.filter((x) => (x.p ?? 0) === low);
   const focusMod = tied.length ? tied[lp == null ? 0 : dayNo % tied.length] : null;
   const next = focusMod?.next ?? null, focus = focusMod?.m ?? "Lesen";
-  const after = mods.find((x) => x !== focusMod && (x.p ?? 0) === Math.min(...mods.filter((y) => y !== focusMod).map((y) => y.p ?? 0)));
-  const other = after?.m ?? "";
   const due = Object.values(srs).filter((x) => x.due <= now).length;
   // Next word lesson: first lesson (A1 → A2 → B1) with a word not yet seen.
   let nl: { lv: Level; n: number; words: string[] } | null = null;
@@ -58,7 +58,7 @@ export function Heute({ sets, lessons }: { sets: SetLite[]; lessons: Record<Leve
   const lT = [1, 2, 3, 4, 5].filter((t) => Object.keys(attempts).some((k) => k.startsWith("L-") && k.endsWith(`-${t}`) && attempts[k].done)).length, hT = [1, 2, 3, 4].filter((t) => Object.keys(attempts).some((k) => k.startsWith("H-") && k.endsWith(`-${t}`) && attempts[k].done)).length;
   const sCount = Object.keys(attempts).filter((k) => k.startsWith("S-") && attempts[k].done).length, pCount = Object.keys(attempts).filter((k) => k.startsWith("P-") && attempts[k].done).length;
   const msUnits = focusMod?.units ?? lesenUnits, msStufe = currentStufe(msUnits), msLeft = msUnits.filter((u) => u.stufe === msStufe && !u.done).length;
-  const mins = profile.minutes;
+  const wordsDone = settings.wordsDay === todayKey(), firstOpen = wordsDone ? 1 : 0;
   const lesenSteps = lesenUnits.filter((u) => u.done).length, hoerenSteps = hoerenUnits.filter((u) => u.done).length, schreibenSteps = schreibenUnits.filter((u) => u.done).length, sprechenSteps = sprechenUnits.filter((u) => u.done).length;
 
   return (
@@ -76,19 +76,19 @@ export function Heute({ sets, lessons }: { sets: SetLite[]; lessons: Record<Leve
         <div className="md:hidden"><Countdown /></div>
       </div>
 
-      {next ? (
-        <section className="flex flex-col gap-3 rounded-[24px] bg-ink p-5 text-paper md:flex-row md:items-center md:gap-7 md:px-8 md:py-7" aria-labelledby="today">
-          <div className="hidden size-[72px] flex-none items-center justify-center rounded-[18px] bg-white/10 md:flex"><Icon name="pruef" size={32} /></div>
-          <div className="min-w-0 flex-1">
-            <div className="text-[13px] opacity-75 md:text-sm">Heute · {focus} · Stufe {next.stufe} {STUFE[next.stufe]} · ca. {next.minutes} Min.</div>
-            <h2 id="today" className="mt-1 font-serif text-[28px] leading-tight font-semibold md:text-[34px]">{next.title}</h2>
-            <p className="mt-1 text-sm opacity-85 md:text-[15px]">{next.sub}{after ? ` · danach ${other}` : ""}{nl ? ` · danach ${Math.min(10, Math.round(mins / 3))} Min. Wörter` : ""}</p>
-          </div>
-          <Link href={next.href} className="flex min-h-[52px] items-center justify-center gap-2.5 rounded-[14px] bg-paper px-7 text-base font-semibold text-ink md:min-h-14">Starten <Icon name="play" size={16} /></Link>
-        </section>
-      ) : (
-        <Card><h2 className="font-serif text-2xl font-semibold">Lesen und Hören geschafft.</h2><p className="mt-1 text-ink-2">Mach eine Probeprüfung oder wiederhole Wörter.</p></Card>
-      )}
+      <WordsWelcome />
+      <section aria-labelledby="today" className="rounded-[24px] border-2 border-ink bg-card p-5 md:px-7 md:py-6">
+        <div className="flex items-baseline justify-between"><h2 id="today" className="text-lg font-semibold md:text-xl">Dein Plan für heute</h2><span className="text-[13px] text-mute md:text-sm">ca. {5 + (next?.minutes ?? 0)} Min.</span></div>
+        <ol className="mt-2 flex flex-col">
+          {[{ t: "10 Wörter für heute", s: "Karten, Beispiele, kurzer Test · ca. 5 Min.", href: "/woerter/", done: wordsDone },
+            ...(next ? [{ t: `${focus} · ${next.title}`, s: `${next.sub} · ca. ${next.minutes} Min.`, href: next.href, done: false }] : [])].map((x, k) => (
+            <li key={x.t}><Link href={x.href} className="flex min-h-[60px] items-center gap-3.5 py-1.5">
+              <span className={`flex size-8 flex-none items-center justify-center rounded-full text-sm font-semibold ${x.done ? "bg-ink text-paper" : k === firstOpen ? "bg-ink text-paper" : "bg-fog"}`}>{x.done ? <Icon name="check" size={16} /> : k + 1}</span>
+              <span className="min-w-0 flex-1"><b className={`block text-[16px] ${x.done ? "text-mute line-through" : ""}`}>{x.t}</b><span className="block text-[13px] text-mute">{x.s}</span></span>
+            </Link></li>))}
+        </ol>
+        <Link href={!wordsDone ? "/woerter/" : next?.href ?? "/pruefungen/"} className="mt-2 flex min-h-[52px] items-center justify-center gap-2.5 rounded-[14px] bg-ink font-semibold text-paper">{!wordsDone ? "Starten" : next ? "Weiter" : "Prüfungen"} <Icon name="play" size={16} /></Link>
+      </section>
 
       <div className="flex min-h-14 items-center gap-3 rounded-2xl bg-fog px-4 py-2.5">
         <Icon name="flame" size={18} />
@@ -112,12 +112,14 @@ export function Heute({ sets, lessons }: { sets: SetLite[]; lessons: Record<Leve
           </div>
         </Card>
         <Card className="flex flex-col gap-2.5">
-          <h2 className="text-base font-semibold md:text-lg">{due ? `${due} Wörter fällig` : nl ? `Neue Wörter: ${nl.lv} Lektion ${nl.n}` : "Alle Wörter gelernt"}</h2>
+          <h2 className="text-base font-semibold md:text-lg">{due ? `${due} Wörter fällig` : "Wortschatz nach Lektion"}</h2>
           <div className="text-[13px] text-mute md:text-sm">ca. 5 Min.</div>
-          {nl && !due && <div className="flex flex-wrap gap-1.5">{nl.words.map((w) => <span key={w} className="rounded-full bg-fog px-2.5 py-1 text-[13px]">{w}</span>)}</div>}
+          <p className="text-[14px] text-ink-2">{due ? "Diese Wörter sind heute zum Wiederholen dran." : nl ? `Weiter mit ${nl.lv} Lektion ${nl.n}: Wörter mit Karten und Beispielen.` : "Du hast alle Lektionen gesehen."}</p>
           <div className="mt-auto pt-1">{due ? <Secondary href="/karten/faellig/">Wiederholen</Secondary> : nl ? <Secondary href={`/bibliothek/${nl.lv}/${nl.n}/`}>Lektion öffnen</Secondary> : null}</div>
         </Card>
       </div>
+
+      <FormatGrid attempts={attempts} />
 
       {h && openMiss > 0 && <Link href="/fehlerheft/" className="flex min-h-14 items-center justify-between rounded-2xl border border-line bg-card px-4 text-[15px] hover:bg-fog"><span><b>Fehlerheft</b> · {openMiss} offene Fehler<span className="block text-[13px] text-mute">Falsche Antworten noch einmal üben, ca. 5 Min.</span></span><Icon name="chev" size={18} /></Link>}
       <Card className="flex flex-col gap-4">

@@ -34,6 +34,13 @@ export function Pruefungen({ sets }: { sets: SetLite[] }) {
         <div className="flex-1"><div className="text-[13px] opacity-80">Stufe 4 · Generalprobe</div><h2 className="mt-0.5 font-serif text-2xl leading-tight font-semibold md:text-[28px]">Offizieller Modellsatz</h2><p className="mt-1 text-sm opacity-85">Alle vier Module der Reihe nach, mit Gesamtergebnis. Am besten erst nach Stufe 3.</p></div>
         <Link href="/pruefungen/probe/" className="flex min-h-12 items-center justify-center rounded-[14px] bg-paper px-6 font-semibold text-ink">Öffnen</Link>
       </section>
+      <h2 className="mb-2 text-base font-semibold">Nach Modul üben</h2>
+      <ul className="mb-6 grid grid-cols-2 gap-2.5 md:grid-cols-4">
+        {([["lesen", "Lesen", "5 Teile"], ["hoeren", "Hören", "4 Teile"], ["schreiben", "Schreiben", "3 Teile"], ["sprechen", "Sprechen", "3 Teile"]] as const).map(([m, n, t]) => (
+          <li key={m}><Link href={`/module/${m}/`} className="flex min-h-16 flex-col justify-center rounded-2xl border border-line px-4 py-3 hover:border-ink"><b className="text-[16px]">{n}</b><span className="text-[13px] text-mute">{t} · jeder Teil offen</span></Link></li>
+        ))}
+      </ul>
+      <h2 className="mb-2 text-base font-semibold">Nach Satz üben</h2>
       <div role="group" aria-label="Filter" className="mb-2 flex gap-2">
         {([["alle", `Alle ${sets.length}`], ["offen", "Offen"], ["unter", "Unter 60"]] as const).map(([k, l]) => (
           <button key={k} aria-pressed={f === k} onClick={() => setF(k)} className={`rounded-full border px-3.5 py-1.5 text-sm ${f === k ? "border-ink bg-ink font-semibold text-paper" : "border-line"}`}>{l}</button>

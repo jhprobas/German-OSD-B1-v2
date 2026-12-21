@@ -54,7 +54,7 @@ export function Lernpfad({ sets }: { sets: SetLite[] }) {
 
   return (
     <>
-      <PageHead title="Lernpfad" sub="Jedes Modul hat vier Stufen. Die nächste öffnet sich, wenn du in der aktuellen 60 % schaffst." />
+      <PageHead title="Lernpfad" sub="Jedes Modul hat vier Stufen in einer empfohlenen Reihenfolge. Alles ist offen: du kannst jeden Teil jederzeit üben." />
       <div role="tablist" aria-label="Module" className="mb-4 flex gap-6 border-b border-line">
         {MODS.map((m, i) => (
           <button key={m} role="tab" aria-selected={mod === i} onClick={() => setMod(i)} className={`-mb-px min-h-11 min-w-11 border-b-2 py-2.5 text-[15px] ${mod === i ? "border-ink font-semibold" : "border-transparent text-mute"}`}>{m}</button>

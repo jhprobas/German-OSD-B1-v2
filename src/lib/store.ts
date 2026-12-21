@@ -8,7 +8,7 @@ export type Srs = { box: number; due: number };
 
 type State = {
   profile: { name: string; minutes: 15 | 30 | 45; examDate: string; centre: string; onboarded: boolean };
-  settings: { voice: "m" | "f"; rate: number; showEn: boolean; dark: boolean; instant?: boolean; remind?: string };
+  settings: { voice: "m" | "f"; rate: number; showEn: boolean; dark: boolean; instant?: boolean; remind?: string; wordsDay?: string; wordsSkip?: string };
   attempts: Record<string, Attempt>; // key: L-<set>-<teil>
   history: { key: string; correct: number; total: number; at: number }[];
   strategies: Record<string, true>; // key: lesen-<teil>

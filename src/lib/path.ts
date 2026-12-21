@@ -1,7 +1,9 @@
-// Lernpfad logic for Lesen: four Stufen, units unlock in order, 60 % to pass.
+// Lernpfad logic: four Stufen per module in a recommended order. Every unit is open (see access.ts for a later Plus plan); 60 % to pass.
 import meta from "@/content/meta.json";
 import type { Attempt } from "./store";
 import { points30, PASS } from "./conv";
+import { isLocked } from "./access";
+const open = (units: Unit[]) => units.map((u) => ({ ...u, locked: isLocked(u.id), lockReason: isLocked(u.id) ? "Mit Plus" : undefined }));
 
 const SETS = meta.sets;
 
@@ -47,7 +49,7 @@ export function lesenPath(attempts: Record<string, Attempt>, strategies: Record<
   // Stufe 4: Generalprobe — the official set.
   const g = full(1) && fullPts(1) >= PASS;
   units.push({ id: "s4", stufe: 4, title: "Generalprobe: Modellsatz", sub: "Offizieller Satz, alle 5 Teile", done: g, locked: !s3done, lockReason: "Öffnet sich nach Stufe 3", href: "/pruefungen/probe/", minutes: 65 });
-  return units;
+  return open(units);
 }
 
 export const currentStufe = (units: Unit[]) => (units.find((u) => !u.done && !u.locked)?.stufe ?? 4) as 1 | 2 | 3 | 4;
@@ -94,7 +96,7 @@ export function hoerenPath(attempts: Record<string, Attempt>, strategies: Record
   units.push({ id: "h3", stufe: 3, title: "Ganzes Hören, 40 Minuten", sub: "Zweimal 60 Punkte schaffen", done: s3done, locked: !s2, lockReason: "Öffnet sich nach Stufe 2", href: `/pruefungen/${s3set}/`, minutes: 40 });
   const g = full(1) && fullPts(1) >= PASS;
   units.push({ id: "h4", stufe: 4, title: "Generalprobe: Modellsatz", sub: "Offizieller Satz mit Originalton, alle 4 Teile", done: g, locked: !s3done, lockReason: "Öffnet sich nach Stufe 3", href: "/pruefungen/probe/", minutes: 40 });
-  return units;
+  return open(units);
 }
 
 /** Hören readiness in ÖSD points: best result per Teil, weighted by item count. */
@@ -137,7 +139,7 @@ export function schreibenPath(attempts: Record<string, Attempt>, strategies: Rec
   const s3done = Array.from({ length: 19 }, (_, i) => i + 2).filter((s) => full(s) && fullOk(s)).length >= 2;
   units.push({ id: "w3", stufe: 3, title: "Alle drei Texte, 60 Minuten", sub: "Zweimal alle Kriterien schaffen", done: s3done, locked: !s2, lockReason: "Öffnet sich nach Stufe 2", href: `/pruefungen/${s3set}/`, minutes: 60 });
   units.push({ id: "w4", stufe: 4, title: "Generalprobe: Modellsatz", sub: "Offizieller Satz, alle 3 Texte", done: full(1) && fullOk(1), locked: !s3done, lockReason: "Öffnet sich nach Stufe 3", href: "/pruefungen/probe/", minutes: 60 });
-  return units;
+  return open(units);
 }
 
 /** Schreiben readiness: share of criteria met (best per Teil, weighted 1:1:1), shown on the same 0–100 scale. It is a self-check, not an ÖSD mark. */
@@ -168,7 +170,7 @@ export function sprechenPath(attempts: Record<string, Attempt>, strategies: Reco
   const s3done = c.t1 >= 8 && c.t2 >= 4;
   units.push({ id: "p3", stufe: 3, title: "Mehr Übung, flüssig sprechen", sub: `Teil 1: ${Math.min(c.t1, 8)} von 8 Aufgaben · Teil 2: ${Math.min(c.t2, 4)} von 4 Themen`, done: s3done, locked: !s2, lockReason: "Öffnet sich nach Stufe 2", href: c.t1 < 8 ? `/ueben/sprechen/1/${t1}/` : `/ueben/sprechen/2/${t2}/`, minutes: 20 });
   units.push({ id: "p4", stufe: 4, title: "Generalprobe mit Partner", sub: "Alle 3 Teile mit Lehrer/in oder Lernpartner", done: c.probe >= 1, locked: !s3done, lockReason: "Öffnet sich nach Stufe 3", href: "/ueben/sprechen/probe/", minutes: 15 });
-  return units;
+  return open(units);
 }
 /** Sprechen practice coverage on a 0–100 scale (not an ÖSD mark: the app cannot judge speech). */
 export function sprechenPoints(attempts: Record<string, Attempt>) {

@@ -18,6 +18,7 @@ async function onboard(page: Page) {
   await page.getByRole("button", { name: /^Weiter/ }).click();
   await page.getByRole("button", { name: /Zu Heute/ }).click();
   await page.waitForURL((u) => u.pathname === "/");
+  await page.getByRole("dialog", { name: "10 Wörter für heute" }).getByRole("button", { name: "Später" }).click();
 }
 const noOverflow = async (page: Page) => {
   const w = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);
@@ -27,8 +28,10 @@ const noOverflow = async (page: Page) => {
 test("onboarding leads to Heute with one start action", async ({ page }) => {
   await onboard(page);
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Jahid");
-  await expect(page.getByRole("heading", { name: "Strategie Teil 1" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Starten/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Dein Plan für heute" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /10 Wörter für heute/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Lesen · Strategie Teil 1/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Starten/ })).toHaveAttribute("href", "/woerter/");
   await noOverflow(page);
 });
 
@@ -43,7 +46,7 @@ test("onboarding shows English under German by default", async ({ page }) => {
 
 test("strategy cards complete Stufe 1 and unlock Teil 1", async ({ page }) => {
   await onboard(page);
-  await page.getByRole("link", { name: /Starten/ }).click();
+  await page.getByRole("link", { name: /Lesen · Strategie Teil 1/ }).click();
   for (let i = 1; i <= 5; i++) {
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await page.getByRole("button", { name: /Verstanden/ }).click();
@@ -443,4 +446,53 @@ test("strategy cards have a back button from card 2 on", async ({ page }) => {
   await page.getByRole("link", { name: "Zurück zu Karte 1" }).click();
   await page.waitForURL("**/strategie/1/");
   await noOverflow(page);
+});
+
+test("every Teil is open: Lernpfad has no locks, module page lists exercises", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/lernpfad/");
+  await expect(page.getByText(/Öffnet sich nach/)).toHaveCount(0);
+  await expect(page.getByText(/Alles ist offen/)).toBeVisible();
+  await page.goto("/");
+  await page.getByRole("link", { name: /Lesen Teil 5, noch offen/ }).click();
+  await page.waitForURL("**/module/lesen/#teil-5");
+  await expect(page.getByRole("tab", { name: "Teil 5" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("link", { name: /Starten/ }).first()).toBeVisible();
+  await noOverflow(page);
+  for (const m of ["hoeren", "schreiben", "sprechen"]) { await page.goto(`/module/${m}/`); await expect(page.locator("main ul li a").first()).toBeVisible(); await noOverflow(page); }
+});
+
+test("10 Wörter: welcome pop-up, cards, details, test and result", async ({ page }) => {
+  await onboard(page);
+  await page.reload();
+  await expect(page.getByRole("dialog", { name: "10 Wörter für heute" })).toHaveCount(0); // "Später" holds until tomorrow
+  await page.goto("/woerter/");
+  await expect(page.getByText("Wort 1 von 10").first()).toBeVisible();
+  await page.getByRole("button", { name: "Karte umdrehen" }).click();
+  await page.getByRole("button", { name: "Details" }).click();
+  await expect(page.getByText("Bedeutung")).toBeVisible();
+  await noOverflow(page);
+  await page.getByRole("button", { name: "Zurück zur Karte" }).click();
+  await page.getByRole("button", { name: "Test starten" }).click();
+  for (let i = 0; i < 10; i++) {
+    await page.getByRole("radiogroup", { name: "Antworten" }).getByRole("radio").first().click();
+    await expect(page.getByRole("status")).toBeVisible();
+    await page.getByRole("button", { name: i < 9 ? "Weiter" : "Ergebnis" }).click();
+  }
+  await expect(page.getByText(/von 10 richtig/)).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: /^Weiter/ })).toBeVisible(); // words done, plan moves on
+});
+
+test("Hilfe answers app questions and looks words up", async ({ page }) => {
+  await onboard(page);
+  await page.getByRole("button", { name: "Hilfe öffnen" }).click();
+  const d = page.getByRole("dialog", { name: "Hilfe" });
+  await d.getByRole("button", { name: "Wo sehe ich meine Fehler?" }).click();
+  await expect(d.getByRole("link", { name: "Fehlerheft öffnen" })).toBeVisible();
+  await d.getByLabel("Wort oder Frage").fill("Was heißt Wohnung?");
+  await d.getByRole("button", { name: "Senden" }).click();
+  await expect(d.getByText(/flat|apartment/).first()).toBeVisible();
+  const res = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(res.violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""))).toEqual([]);
 });
