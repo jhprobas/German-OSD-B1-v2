@@ -54,20 +54,69 @@ test("strategy cards complete Stufe 1 and unlock Teil 1", async ({ page }) => {
   await noOverflow(page);
 });
 
-test("Lesen practice: answer all items, see result and evidence", async ({ page, isMobile }) => {
+test("Lesen exam mode: no solution until Abgeben, then result with review", async ({ page, isMobile }) => {
   await onboard(page);
   await page.goto("/ueben/lesen/2/1/");
   const items = await page.getByRole("navigation", { name: "Fragen" }).getByRole("button").count();
   expect(items).toBe(6);
   for (let i = 0; i < items; i++) {
-    await page.getByRole("group", { name: "Antworten" }).getByRole("radio").first().check();
-    await expect(page.getByRole("status", { name: "Rückmeldung" })).toContainText(/Richtig|Falsch/);
+    const g = page.getByRole("group", { name: "Antworten" });
+    await g.getByRole("radio").first().check();
+    await g.getByRole("radio").nth(1).check(); // answers can be changed until hand-in
+    await expect(g.getByRole("radio").nth(1)).toBeChecked();
+    await expect(page.getByRole("status", { name: "Rückmeldung" })).not.toContainText(/Richtig|Falsch ·/);
     if (i < items - 1) await page.getByRole("button", { name: "Weiter", exact: true }).click();
   }
-  await page.getByRole("button", { name: "Auswerten" }).click();
+  await page.getByRole("button", { name: "Abgeben" }).click();
   await expect(page.getByText(/von 6 richtig/)).toBeVisible();
-  await expect(page.getByRole("link", { name: /Weiter mit Teil 2/ })).toBeVisible();
+  await expect(page.getByText(/Teil 1 (geschafft|abgegeben)/)).toBeVisible();
+  await expect(page.getByText(/Nächster Schritt:/)).toBeVisible();
+  await expect(page.getByText(/Deine Antwort/).first()).toBeVisible();
   if (isMobile) await noOverflow(page);
+});
+
+test("Lesen instant mode is optional and shows the solution at once", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/ueben/lesen/2/2/");
+  await page.getByLabel(/Lösung sofort zeigen/).check();
+  await page.getByRole("group", { name: "Antworten" }).getByRole("radio").first().check();
+  await expect(page.getByRole("status", { name: "Rückmeldung" })).toContainText(/Richtig|Falsch/);
+});
+
+test("Jetzt abgeben works with open questions", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/ueben/lesen/2/3/");
+  await page.getByRole("button", { name: /Jetzt abgeben/ }).click();
+  await expect(page.getByText(/richtig/).first()).toBeVisible();
+});
+
+test("page translation (Chrome Translate) does not crash the app", async ({ page }) => {
+  const errs: string[] = []; page.on("pageerror", (e) => errs.push(e.message));
+  await onboard(page);
+  await page.goto("/ueben/lesen/2/1/");
+  const tr = () => page.evaluate(() => { const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); const ns: Text[] = []; while (w.nextNode()) ns.push(w.currentNode as Text); for (const n of ns) { if (!n.nodeValue?.trim() || !n.parentNode || n.parentElement?.closest("[translate=no]")) continue; const f = document.createElement("font"); f.textContent = n.nodeValue; n.parentNode.replaceChild(f, n); } });
+  for (let i = 0; i < 3; i++) { await tr(); await page.getByRole("group", { name: "Antworten" }).getByRole("radio").first().check(); await tr(); await page.getByRole("button", { name: "Weiter", exact: true }).click(); }
+  await tr(); await page.getByRole("button", { name: /Jetzt abgeben/ }).click();
+  await expect(page.getByText(/richtig/).first()).toBeVisible();
+  expect(errs).toEqual([]);
+});
+
+test("Heute v2: streak copy, readiness, reminder page", async ({ page }) => {
+  await onboard(page);
+  await expect(page.getByText("Heute anfangen")).toBeVisible();
+  await expect(page.getByText("Bereit für die Prüfung?")).toBeVisible();
+  await expect(page.getByText(/0 von 12 geübt/).first()).toBeVisible();
+  await page.getByRole("link", { name: /Tägliche Erinnerung/ }).click();
+  await page.waitForURL("**/erinnerung/");
+  await page.getByRole("radio", { name: "07:00" }).click();
+  const dl = page.waitForEvent("download");
+  await page.getByRole("button", { name: "In Kalender eintragen" }).click();
+  expect((await dl).suggestedFilename()).toBe("B1-Praxis-Erinnerung.ics");
+  await noOverflow(page);
+  const res = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(res.violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""))).toEqual([]);
+  await page.goto("/");
+  await expect(page.getByText("Im Kalender um 07:00")).toBeVisible();
 });
 
 test("all Lesen task types render (match and Ja/Nein)", async ({ page }) => {
@@ -303,7 +352,7 @@ test("Fehlerheft: wrong answers are collected and can be practised", async ({ pa
     await page.getByRole("group", { name: "Antworten" }).getByRole("radio").first().check();
     if (i < 5) await page.getByRole("button", { name: "Weiter", exact: true }).click();
   }
-  await page.getByRole("button", { name: "Auswerten" }).click();
+  await page.getByRole("button", { name: "Abgeben" }).click();
   await page.goto("/fehlerheft/");
   await expect(page.getByRole("heading", { name: "Fehlerheft" })).toBeVisible();
   await expect(page.getByText(/offene Fehler/).first()).toBeVisible();
@@ -332,7 +381,7 @@ test("Fehlerheft: a missed Konjugation form is collected and corrected", async (
   await expect(page.getByText("Alles korrigiert.")).toBeVisible();
 });
 
-for (const path of ["/", "/pruefungen/probe/", "/bibliothek/konjugation/", "/ueben/sprechen/1/1/", "/ueben/hoeren/2/1/", "/einstufung/", "/fehlerheft/"]) {
+for (const path of ["/", "/pruefungen/probe/", "/bibliothek/konjugation/", "/ueben/sprechen/1/1/", "/ueben/hoeren/2/1/", "/einstufung/", "/fehlerheft/", "/erinnerung/", "/lernpfad/", "/ueben/lesen/2/1/"]) {
   test(`dark mode contrast ${path}`, async ({ page }) => {
     await onboard(page);
     await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("b1praxis2") || "{}"); s.state.settings.dark = true; localStorage.setItem("b1praxis2", JSON.stringify(s)); });

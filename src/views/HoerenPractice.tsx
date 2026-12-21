@@ -53,7 +53,7 @@ function PlayerCard({ player, canSeek, label }: { player: HoerPlayer; canSeek: b
 function Question({ part, it, given, onPick, show }: { part: HoerenPart; it: HItem; given?: string; onPick?: (v: string) => void; show?: boolean }) {
   const cs = choices(part, it);
   return (
-    <fieldset className="flex flex-col gap-2.5">
+    <fieldset translate="no" className="flex flex-col gap-2.5">
       <legend className="mb-2.5 text-[18px] leading-snug font-semibold md:text-[20px]"><span className="mr-1.5 text-mute">{it.n}.</span>{it.q}</legend>
       <div className={it.type === "rf" ? "grid grid-cols-2 gap-2.5" : "flex flex-col gap-2.5"}>
         {cs.map((c) => {
@@ -102,6 +102,7 @@ export function HoerenPractice({ setId, setName, part }: { setId: number; setNam
       <>
         <FocusBar close={`/pruefungen/${setId}/`} title={`${title} · Ergebnis`} sub={setName} />
         <main className="mx-auto w-full max-w-[720px] flex-1 px-5 py-6 md:py-10">
+          <p className="mb-2 text-[15px] font-semibold">{attempt.correct / attempt.total >= 0.6 ? `Teil ${part.n} geschafft!` : `Teil ${part.n} abgegeben. Jeder Versuch zählt.`}</p>
           <div className="flex items-baseline gap-3"><span className="font-serif text-[72px] leading-[.9] font-semibold">{attempt.correct}</span><span className="text-lg text-ink-2">von {attempt.total} richtig<En>{attempt.correct} of {attempt.total} correct</En></span></div>
           <div className="my-4"><Bar value={pct} pass={60} h={10} label={`${pct} %, bestanden ab 60 %`} /></div>
           <p className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold ${pct >= 60 ? "bg-mark" : "bg-fog"}`}><Icon name={pct >= 60 ? "check" : "x"} size={16} />{pct >= 60 ? `Geschafft · ${pct} %` : `Noch nicht · ${pct} %, Ziel 60 %`}</p>
