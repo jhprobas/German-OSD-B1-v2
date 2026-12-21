@@ -404,3 +404,11 @@ test("word tip shows meanings, synonyms and 3 examples, and stays open while scr
   await tip.evaluate((el) => { el.scrollTop = 200; el.dispatchEvent(new Event("scroll")); });
   await expect(tip).toBeVisible();
 });
+
+test("any German word on a screen opens the tip, e.g. the greeting heading", async ({ page }) => {
+  await onboard(page);
+  const h1 = page.getByRole("heading", { level: 1 }).first();
+  const box = (await h1.boundingBox())!;
+  await page.mouse.click(box.x + 30, box.y + box.height / 2, { clickCount: 3 });
+  await expect(page.getByRole("dialog", { name: /Bedeutung von (Guten|Gute)/ })).toBeVisible();
+});

@@ -15,18 +15,50 @@ export function WordTipProvider({ children }: { children: React.ReactNode }) {
   const [extra, setExtra] = useState<{ key: string; x: Extra | null } | null>(null);
   const settings = useStore((s) => s.settings);
   const ref = useRef<HTMLDivElement>(null);
-  const show = useCallback((el: HTMLElement) => {
-    const word = (el.textContent || "").replace(/^[^\p{L}]+|[^\p{L}-]+$/gu, "");
+  const showAt = useCallback((raw: string, r: DOMRect) => {
+    const word = raw.replace(/^[^\p{L}]+|[^\p{L}-]+$/gu, "");
     if (!word) return;
-    document.querySelectorAll(".w.hit").forEach((x) => x.classList.remove("hit")); el.classList.add("hit");
     loadLookup().then(() => {
-      const r = el.getBoundingClientRect(); const below = r.top < 190;
+      const below = r.top < 190;
       const entry = look(word);
       setTip({ word, x: r.left + r.width / 2, y: below ? r.bottom + 10 : r.top - 10, below, entry });
       const key = entry?.[4];
       if (key) loadExtra(key).then((x) => setExtra({ key, x })); else setExtra(null);
     });
   }, []);
+  const show = useCallback((el: HTMLElement) => {
+    document.querySelectorAll(".w.hit").forEach((x) => x.classList.remove("hit")); el.classList.add("hit");
+    showAt(el.textContent || "", el.getBoundingClientRect());
+  }, [showAt]);
+  // Any other German word on the page (headings, buttons' neighbours, hints): find the word under the pointer.
+  useEffect(() => {
+    const SKIP = "a, button, input, textarea, select, label, [lang=en], [role=dialog], .w, [contenteditable]";
+    const wordAt = (x: number, y: number): { w: string; r: DOMRect } | null => {
+      type CP = { offsetNode: Node; offset: number };
+      const d = document as Document & { caretPositionFromPoint?: (x: number, y: number) => CP | null; caretRangeFromPoint?: (x: number, y: number) => Range | null };
+      let node: Node | null = null, off = 0;
+      const cp = d.caretPositionFromPoint?.(x, y);
+      if (cp) { node = cp.offsetNode; off = cp.offset; } else { const cr = d.caretRangeFromPoint?.(x, y); if (cr) { node = cr.startContainer; off = cr.startOffset; } }
+      if (!node || node.nodeType !== 3) return null;
+      const t = node.nodeValue || ""; let a = off, b = off;
+      while (a > 0 && /[\p{L}-]/u.test(t[a - 1])) a--;
+      while (b < t.length && /[\p{L}-]/u.test(t[b])) b++;
+      if (b - a < 2) return null;
+      const rg = document.createRange(); rg.setStart(node, a); rg.setEnd(node, b);
+      return { w: t.slice(a, b), r: rg.getBoundingClientRect() };
+    };
+    const ok = (el: EventTarget | null) => el instanceof Element && !el.closest(SKIP) && !!el.closest("main, [data-words]") && (el.closest("[lang]")?.getAttribute("lang") ?? "de").startsWith("de");
+    const onClick = (e: MouseEvent) => { if (e.detail < 3 || !ok(e.target)) return; const h = wordAt(e.clientX, e.clientY); if (!h) return; window.getSelection()?.removeAllRanges(); showAt(h.w, h.r); };
+    let last = { t: 0, x: 0, y: 0 };
+    const onUp = (e: PointerEvent) => {
+      if (e.pointerType !== "touch" || !ok(e.target)) return;
+      const now = Date.now(), near = Math.abs(e.clientX - last.x) < 24 && Math.abs(e.clientY - last.y) < 24;
+      if (now - last.t < 380 && near) { const h = wordAt(e.clientX, e.clientY); if (h) { e.preventDefault(); window.getSelection()?.removeAllRanges(); showAt(h.w, h.r); } last = { t: 0, x: 0, y: 0 }; }
+      else last = { t: now, x: e.clientX, y: e.clientY };
+    };
+    document.addEventListener("click", onClick); document.addEventListener("pointerup", onUp);
+    return () => { document.removeEventListener("click", onClick); document.removeEventListener("pointerup", onUp); };
+  }, [showAt]);
   useEffect(() => {
     if (!tip) return;
     const close = (e: Event) => { if (ref.current && !ref.current.contains(e.target as Node)) { setTip(null); document.querySelectorAll(".w.hit").forEach((x) => x.classList.remove("hit")); } };
