@@ -541,3 +541,65 @@ test("tense quizzes work and a miss lands in the Fehlerheft", async ({ page }) =
   await page.getByRole("link", { name: /Fehler üben/ }).click();
   await expect(page.getByRole("radio").first()).toBeVisible();
 });
+
+const axeBoth = async (page: Page) => {
+  for (const dark of [false, true]) {
+    if (dark) { await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("b1praxis2") || "{}"); s.state.settings.dark = true; localStorage.setItem("b1praxis2", JSON.stringify(s)); }); await page.reload(); await page.waitForTimeout(400); }
+    const res = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+    expect(res.violations.filter((v) => ["serious", "critical"].includes(v.impact ?? "")).map((v) => v.id + v.nodes[0].target)).toEqual([]);
+  }
+};
+
+test("Redemittel: open from Bibliothek, switch exam part, quiz and saved score", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/bibliothek/");
+  await expect(page.getByText("1.2.1")).toHaveCount(0);
+  await page.getByRole("link", { name: /Redemittel/ }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "Redemittel" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Höflich ablehnen" })).toBeVisible();
+  for (const [tab, group] of [["Sprechen 2", "Vorteile"], ["Sprechen 3", "Zeit gewinnen"], ["Lesen 4", "Dafür (Ja)"], ["Schreiben", "Schluss und Gruß"]]) {
+    await page.getByRole("tab", { name: tab }).click();
+    await expect(page.getByRole("heading", { name: group })).toBeVisible();
+    await noOverflow(page);
+  }
+  await page.reload();
+  await expect(page.getByRole("tab", { name: "Schreiben" })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("link", { name: "Quiz starten" }).click();
+  await page.getByRole("button", { name: "Starten" }).click();
+  for (let i = 0; i < 10; i++) {
+    await expect(page.getByRole("radio")).toHaveCount(4);
+    await page.getByRole("radio").first().click();
+    await expect(page.getByText(/^(Richtig|Nicht ganz)\.$/)).toBeVisible();
+    await noOverflow(page);
+    await page.getByRole("button", { name: i === 9 ? "Ergebnis ansehen" : "Weiter" }).click();
+  }
+  await expect(page.getByText(/\d+ von 10/)).toBeVisible();
+  await page.getByRole("link", { name: "Zur Liste" }).click();
+  await expect(page.getByText(/zuletzt \d+\/10/)).toBeVisible();
+  await axeBoth(page);
+});
+
+test("Wendungen: topics, search in both languages, topic page and quiz", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/bibliothek/");
+  await page.getByRole("link", { name: /Wendungen/ }).first().click();
+  await expect(page.getByRole("link", { name: /Ausdrücke/ })).toHaveCount(12);
+  await noOverflow(page);
+  const s = page.getByRole("searchbox", { name: "Wendung suchen" });
+  await s.fill("postpone"); await expect(page.getByText("einen Termin verschieben")).toBeVisible();
+  await s.fill("Prüfung"); await expect(page.getByText("eine Prüfung bestehen")).toBeVisible();
+  await s.fill("xyzq"); await expect(page.getByText(/Keine Treffer/)).toBeVisible();
+  await s.fill("");
+  await axeBoth(page);
+  await page.goto("/bibliothek/wendungen/");
+  await page.getByRole("link", { name: /Arbeit und Beruf/ }).click();
+  await expect(page.getByText("Überstunden machen")).toBeVisible();
+  await noOverflow(page);
+  await axeBoth(page);
+  await page.getByRole("link", { name: "Quiz starten" }).click();
+  await page.getByRole("button", { name: "Starten" }).click();
+  await page.getByRole("radio").first().click();
+  await expect(page.getByText(/^(Richtig|Nicht ganz)\.$/)).toBeVisible();
+  await noOverflow(page);
+  await axeBoth(page);
+});

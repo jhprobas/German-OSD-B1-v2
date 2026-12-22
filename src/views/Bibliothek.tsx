@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useStore, useHydrated, useNow } from "@/lib/store";
 import { loadLookup, lookupReady } from "@/lib/lookup";
 import { speak } from "@/lib/speech";
+import { R_COUNT, W_COUNT } from "@/lib/phrases";
 import type { Level, Word } from "@/lib/types";
 import { Icon } from "@/components/Icon";
 import { PageHead } from "@/components/Shell";
@@ -56,9 +57,8 @@ export function Bibliothek({ lessons }: { lessons: Record<Level, string[][]> }) 
           </div>
           {h && next && <Link href={`/bibliothek/${next.lv}/${next.n}/`} className="mt-3 flex items-center gap-3 rounded-2xl border border-line p-3.5 hover:bg-fog"><span className="flex-1"><span className="block text-[13px] text-mute">Weiter mit</span><span className="block font-semibold">{next.lv} · Lektion {next.n}</span></span><Icon name="chev" size={18} /></Link>}
           <ul className="mt-5 border-b border-line">
-            {[["Aa", "Karteikarten", h ? (due ? `${due} fällig · ca. ${Math.max(1, Math.round(due / 6))} Min.` : "Nichts fällig") : "…", "/karten/faellig/"], ["Vb", "Konjugation", "71 Verben: Präsens, Präteritum, Perfekt", "/bibliothek/konjugation/"], ["„“", "Redemittel", "Sätze für Sprechen und Schreiben · in 1.2.1", null], ["≈", "Wendungen", "743 feste Ausdrücke · in 1.2.1", null]].map(([k, a, b, href]) => (
-              <li key={a as string}>{href ? <Link href={href as string} className="flex items-center gap-3.5 border-t border-line py-3 hover:bg-fog"><span className="flex size-10 items-center justify-center rounded-xl bg-fog font-serif font-semibold">{k}</span><span className="flex-1"><span className="block font-semibold">{a}</span><span className="block text-[13px] text-mute">{b}</span></span><Icon name="chev" size={18} /></Link>
-                : <div className="flex items-center gap-3.5 border-t border-line py-3 text-mute"><span className="flex size-10 items-center justify-center rounded-xl bg-fog font-serif font-semibold">{k}</span><span className="flex-1"><span className="block font-semibold">{a}</span><span className="block text-[13px]">{b}</span></span></div>}</li>
+            {[["Aa", "Karteikarten", h ? (due ? `${due} fällig · ca. ${Math.max(1, Math.round(due / 6))} Min.` : "Nichts fällig") : "…", "/karten/faellig/"], ["Vb", "Konjugation", "71 Verben: Präsens, Präteritum, Perfekt", "/bibliothek/konjugation/"], ["„“", "Redemittel", `${R_COUNT} Sätze für Sprechen, Schreiben und Lesen 4`, "/bibliothek/redemittel/"], ["≈", "Wendungen", `${W_COUNT} feste Ausdrücke nach Thema`, "/bibliothek/wendungen/"]].map(([k, a, b, href]) => (
+              <li key={a as string}><Link href={href as string} className="flex items-center gap-3.5 border-t border-line py-3 hover:bg-fog"><span className="flex size-10 items-center justify-center rounded-xl bg-fog font-serif font-semibold">{k}</span><span className="flex-1"><span className="block font-semibold">{a}</span><span className="block text-[13px] text-mute">{b}</span></span><Icon name="chev" size={18} /></Link></li>
             ))}
           </ul>
         </>

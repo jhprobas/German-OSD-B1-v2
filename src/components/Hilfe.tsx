@@ -11,6 +11,7 @@ const FAQ: { q: string; keys: RegExp; a: string; link: [string, string] }[] = [
   { q: "Wie funktioniert der Prüfungsmodus?", keys: /prüfungsmodus|abgeben|lösung/i, a: "Du beantwortest alle Fragen und kannst sie bis zur Abgabe ändern. Nach „Abgeben“ siehst du Punkte, richtige Antworten und den Beleg im Text.", link: ["/module/lesen/", "Ausprobieren"] },
   { q: "Wo sehe ich meine Fehler?", keys: /fehler/i, a: "Im Fehlerheft: alle falschen Antworten aus Lesen, Hören und Konjugation, zum gezielten Üben.", link: ["/fehlerheft/", "Fehlerheft öffnen"] },
   { q: "Wie lerne ich neue Wörter?", keys: /wörter|woerter|vokabel|lernen/i, a: "Jeden Tag 10 Wörter: Karten, Beispiele, dann ein kurzer Test. Und jedes deutsche Wort in der App: 2× tippen (Handy) oder 3× klicken.", link: ["/woerter/", "10 Wörter starten"] },
+  { q: "Wo finde ich Sätze für Sprechen und Schreiben?", keys: /redemittel|sätze|satz|wendung|ausdrück|phrase/i, a: "In der Bibliothek unter Redemittel: fertige Sätze für jede Situation in der Prüfung. Unter Wendungen findest du feste Ausdrücke nach Thema.", link: ["/bibliothek/redemittel/", "Redemittel öffnen"] },
   { q: "Wie bekomme ich eine Erinnerung?", keys: /erinner|reminder/i, a: "Wähle eine Uhrzeit. Die App legt einen täglichen Termin in deinem Kalender an.", link: ["/erinnerung/", "Erinnerung einrichten"] },
 ];
 const clean = (s: string) => s.replace(/^(was (heißt|heisst|bedeutet)|what (does|is)|bedeutung( von)?)\s*/i, "").replace(/(\s*(auf englisch|mean))?\s*\??$/i, "").replace(/["„“'‚‘]/g, "").trim();
