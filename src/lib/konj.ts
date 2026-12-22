@@ -1,4 +1,4 @@
-// Präsens-Konjugation: 60 verbs (20 regular, 20 irregular, 20 separable) plus modal verbs, with rules.
+// Präsens-Konjugation: regular, irregular, separable and modal verbs, with rules. Präteritum and Perfekt: zeiten.ts.
 // Forms order: ich, du, er/sie/es, wir, ihr, sie/Sie.
 export type KCat = "regular" | "irregular" | "trennbar" | "modal";
 export type KVerb = { inf: string; en: string; cat: KCat; forms: string[]; prefix?: string; note?: string };
@@ -26,6 +26,7 @@ const R: [string, string, boolean?][] = [
   ["lernen", "to learn"], ["machen", "to do, make"], ["wohnen", "to live"], ["spielen", "to play"], ["kaufen", "to buy"], ["fragen", "to ask"], ["hören", "to hear"],
   ["sagen", "to say"], ["suchen", "to look for"], ["kochen", "to cook"], ["arbeiten", "to work", true], ["warten", "to wait", true], ["antworten", "to answer", true],
   ["kosten", "to cost", true], ["reisen", "to travel"], ["besuchen", "to visit"], ["bezahlen", "to pay"], ["erklären", "to explain"], ["erzählen", "to tell"], ["brauchen", "to need"],
+  ["verkaufen", "to sell"], ["leben", "to live, be alive"],
 ];
 const I: [string, string, string, string, boolean?][] = [
   ["gehen", "to go", "gehst", "geht"], ["kommen", "to come", "kommst", "kommt"], ["fahren", "to drive, go", "fährst", "fährt"], ["schlafen", "to sleep", "schläfst", "schläft"],
@@ -33,6 +34,7 @@ const I: [string, string, string, string, boolean?][] = [
   ["nehmen", "to take", "nimmst", "nimmt"], ["geben", "to give", "gibst", "gibt"], ["helfen", "to help", "hilfst", "hilft"], ["treffen", "to meet", "triffst", "trifft"],
   ["vergessen", "to forget", "vergisst", "vergisst"], ["finden", "to find", "findest", "findet", true], ["bleiben", "to stay", "bleibst", "bleibt"], ["schreiben", "to write", "schreibst", "schreibt"],
   ["trinken", "to drink", "trinkst", "trinkt"], ["laufen", "to run, walk", "läufst", "läuft"],
+  ["bringen", "to bring", "bringst", "bringt"],
 ];
 const IRR: KVerb[] = [
   { inf: "sein", en: "to be", cat: "irregular", forms: ["bin", "bist", "ist", "sind", "seid", "sind"], note: "Sonderform" },
@@ -94,7 +96,7 @@ export const RULES: Rule[] = [
   { id: "untrenn", de: "8. Nicht trennbar: be-, ge-, er-, ver-, ent-, zer-", en: "8. Not separable: be-, ge-, er-, ver-, ent-, zer-", body: ["Verben mit diesen Vorsilben trennen sich nie. Sie sehen aus wie trennbare, sind aber normale Verben.", "Verbs with these prefixes never separate. They look like separable ones but behave like normal verbs."], ex: [["besuchen → Ich besuche meine Tante.", "I visit my aunt."], ["verstehen, erklären, erzählen, vergessen, bezahlen", ""], ["vorbereiten ist trennbar: Ich bereite die Prüfung vor.", "But vorbereiten IS separable."]] },
 ];
 
-export type Q = { verb: KVerb; i: number; pron: string; options: string[]; answer: string; why: string; p?: number };
+export type Q = { verb: KVerb; i: number; pron: string; options: string[]; answer: string; why: string; p?: number; miss?: string; gap?: [string, string]; en?: string };
 const PRONQ: [string, number][] = [["ich", 0], ["du", 1], ["er", 2], ["sie (Singular)", 2], ["wir", 3], ["ihr", 4], ["sie (Plural)", 5]];
 const shuffle = <T,>(a: T[]) => { const x = [...a]; for (let i = x.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [x[i], x[j]] = [x[j], x[i]]; } return x; };
 export const explain = (v: KVerb, i: number): [string, string] => {

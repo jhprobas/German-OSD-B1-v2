@@ -1,19 +1,21 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useStore, useHydrated } from "@/lib/store";
 import { speak } from "@/lib/speech";
 import { CATS, PRON, RULES, VERBS, byCat, isIrregularForm, makeQuiz, shown, type KCat, type KVerb, type Q } from "@/lib/konj";
+import { ZQUIZ, isZKind, makeZ, type ZKind } from "@/lib/zeiten";
+import { Zeitformen } from "./Zeitformen";
 import { Icon } from "@/components/Icon";
 import { En } from "@/components/En";
 import { PageHead } from "@/components/Shell";
 import { FocusBar, Primary, Secondary } from "@/components/ui";
 
-const TABS = [{ id: "regeln", de: "Regeln", en: "Rules" }, ...CATS.slice(1)] as { id: string; de: string; en: string }[];
+const TABS = [{ id: "regeln", de: "Regeln", en: "Rules" }, { id: "zeitformen", de: "Zeitformen", en: "Tenses" }, ...CATS.slice(1)] as { id: string; de: string; en: string }[];
 const INTRO: Record<string, [string, string]> = {
-  regular: ["20 regelmäßige Verben. Stamm + Endung, keine Überraschungen.", "20 regular verbs. Stem + ending, no surprises."],
-  irregular: ["20 Verben mit Vokalwechsel oder Sonderform. Gelb = Form weicht vom Muster ab.", "20 verbs with a vowel change or special form. Yellow = form differs from the pattern."],
-  trennbar: ["20 trennbare Verben. Das Verb steht vorn, die Vorsilbe am Ende.", "20 separable verbs. The verb is in front, the prefix at the end."],
+  regular: ["Regelmäßige Verben. Stamm + Endung, keine Überraschungen.", "Regular verbs. Stem + ending, no surprises."],
+  irregular: ["Verben mit Vokalwechsel oder Sonderform. Gelb = Form weicht vom Muster ab.", "Verbs with a vowel change or special form. Yellow = form differs from the pattern."],
+  trennbar: ["Trennbare Verben. Das Verb steht vorn, die Vorsilbe am Ende.", "Separable verbs. The verb is in front, the prefix at the end."],
   modal: ["Modalverben, werden und wissen. Bei ich und er/sie/es ist die Form gleich.", "Modal verbs, werden and wissen. Ich and er/sie/es share one form."],
 };
 
@@ -86,69 +88,76 @@ function Rules() {
 export function KonjugationView() {
   const h = useHydrated(); const attempts = useStore((s) => s.attempts);
   const [tab, setTab] = useState("regeln");
+  useEffect(() => { if (location.hash === "#zeitformen") setTab("zeitformen"); }, []); // eslint-disable-line react-hooks/set-state-in-effect
+  const pick = (t: string) => { setTab(t); history.replaceState(null, "", t === "zeitformen" ? "#zeitformen" : location.pathname); };
+  const quizzes: { id: string; de: string; en: string }[] = tab === "zeitformen" ? ZQUIZ : CATS;
   return (
     <>
       <Link href="/bibliothek/" className="mb-3 inline-flex items-center gap-1.5 text-sm font-semibold text-ink-2"><Icon name="back" size={16} />Bibliothek</Link>
-      <PageHead title="Konjugation" sub={`${VERBS.length} Verben im Präsens mit allen Regeln`} />
+      <PageHead title="Konjugation" sub={`${VERBS.length} Verben im Präsens, Präteritum und Perfekt`} />
       <section className="mb-5 rounded-2xl bg-mark p-4" aria-labelledby="qz">
         <h2 id="qz" className="text-[17px] font-semibold">Quiz · 10 Fragen</h2>
         <En className="-mt-0.5 mb-2.5 text-ink-2">Pick the right form. You see the rule after every answer.</En>
         <div className="flex flex-wrap gap-2">
-          {CATS.map((c) => { const a = h ? attempts[`K-${c.id}`] : undefined; return (
+          {quizzes.map((c) => { const a = h ? attempts[`K-${c.id}`] : undefined; return (
             <Link key={c.id} href={`/ueben/konjugation/${c.id}/`} className="flex min-h-11 flex-col justify-center rounded-xl border border-ink bg-card px-3.5 py-1 text-sm font-semibold hover:bg-fog">
               {c.de}{a?.done ? <span className="text-xs font-normal text-mute">zuletzt {a.correct}/{a.total}</span> : <span lang="en" className="text-xs font-normal text-mute">{c.en}</span>}
             </Link>); })}
         </div>
       </section>
       <div role="tablist" aria-label="Konjugation" className="mb-4 flex gap-5 overflow-x-auto border-b border-line">
-        {TABS.map((t) => <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)} className={`-mb-px min-h-11 flex-none border-b-2 py-2 text-[15px] ${tab === t.id ? "border-ink font-semibold" : "border-transparent text-mute"}`}>{t.de}</button>)}
+        {TABS.map((t) => <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => pick(t.id)} className={`-mb-px min-h-11 flex-none border-b-2 py-2 text-[15px] ${tab === t.id ? "border-ink font-semibold" : "border-transparent text-mute"}`}>{t.de}</button>)}
       </div>
-      {tab === "regeln" ? <Rules /> : <VerbList cat={tab as KCat} />}
+      {tab === "regeln" ? <Rules /> : tab === "zeitformen" ? <Zeitformen /> : <VerbList cat={tab as KCat} />}
     </>
   );
 }
 
-export function KonjugationQuiz({ cat }: { cat: KCat | "alle" }) {
+export function KonjugationQuiz({ cat }: { cat: KCat | "alle" | ZKind }) {
   const finish = useStore((s) => s.finish); const kMiss = useStore((s) => s.kMiss);
   const [qs, setQs] = useState<Q[]>(() => []);
   const [k, setK] = useState(0); const [pick, setPick] = useState<string | null>(null); const [right, setRight] = useState(0); const [wrong, setWrong] = useState<Q[]>([]); const [done, setDone] = useState(false);
-  const label = CATS.find((c) => c.id === cat)?.de ?? "";
-  const start = () => { setQs(makeQuiz(cat, 10)); setK(0); setPick(null); setRight(0); setWrong([]); setDone(false); };
+  const zk = isZKind(cat) ? ZQUIZ.find((q) => q.id === cat)! : null;
+  const label = zk?.de ?? CATS.find((c) => c.id === cat)?.de ?? "", title = zk ? zk.de : `Konjugation · ${label}`;
+  const back = `/bibliothek/konjugation/${zk ? "#zeitformen" : ""}`;
+  const start = () => { setQs(isZKind(cat) ? makeZ(cat, 10) : makeQuiz(cat, 10)); setK(0); setPick(null); setRight(0); setWrong([]); setDone(false); };
   if (!qs.length) return (
     <>
-      <FocusBar close="/bibliothek/konjugation/" title={`Konjugation · ${label}`} sub="10 Fragen" />
+      <FocusBar close={back} title={title} sub="10 Fragen" />
       <main className="mx-auto flex w-full max-w-[640px] flex-1 flex-col gap-4 px-5 py-8">
-        <h1 className="font-serif text-[32px] leading-tight font-semibold">Welche Form passt?</h1>
-        <p className="text-[16px] text-ink-2">Du bekommst ein Pronomen und ein Verb. Wähle die richtige Form im Präsens.</p><En>You get a pronoun and a verb. Choose the right present-tense form.</En>
+        <h1 className="font-serif text-[32px] leading-tight font-semibold">{zk ? zk.de : "Welche Form passt?"}</h1>
+        <p className="text-[16px] text-ink-2">{zk ? zk.ask[0] : "Du bekommst ein Pronomen und ein Verb. Wähle die richtige Form im Präsens."}</p><En>{zk ? zk.ask[1] : "You get a pronoun and a verb. Choose the right present-tense form."}</En>
         <div className="mt-auto"><Primary className="w-full" onClick={start}>Starten</Primary></div>
       </main>
     </>
   );
   if (done) return (
     <>
-      <FocusBar close="/bibliothek/konjugation/" title={`Konjugation · ${label}`} sub="Ergebnis" />
+      <FocusBar close={back} title={title} sub="Ergebnis" />
       <main className="mx-auto flex w-full max-w-[640px] flex-1 flex-col gap-4 px-5 py-8">
         <div className="text-sm text-mute">Dein Ergebnis</div>
         <h1 className="font-serif text-[44px] leading-none font-semibold">{right} von {qs.length}</h1>
         <p className="text-[16px]">{right >= 9 ? "Sehr sicher." : right >= 7 ? "Gut. Schau dir die Fehler an." : "Lies noch einmal die Regeln und versuche es dann erneut."}</p>
         {wrong.length > 0 && (
           <section aria-labelledby="fx"><h2 id="fx" className="mb-2 text-[15px] font-semibold">Zum Wiederholen</h2>
-            <ul className="divide-y divide-line border-y border-line">{wrong.map((q, i) => <li key={i} className="py-2.5 text-[16px]"><b>{q.verb.inf}</b> · {q.pron} <b className="rounded bg-mark px-1">{q.answer}</b>{q.verb.prefix ? ` … ${q.verb.prefix}` : ""}</li>)}</ul>
+            <ul className="divide-y divide-line border-y border-line">{wrong.map((q, i) => <li key={i} className="py-2.5 text-[16px]"><b>{q.verb.inf}</b> · {q.gap ? q.gap[0] : `${q.pron} `}<b className="rounded bg-mark px-1">{q.answer}</b>{q.gap ? q.gap[1] : q.verb.prefix ? ` … ${q.verb.prefix}` : ""}</li>)}</ul>
           </section>)}
-        <div className="mt-auto flex flex-col gap-2.5 pt-3"><Primary onClick={start}>Nochmal</Primary><Secondary href="/bibliothek/konjugation/">Zu den Regeln</Secondary></div>
+        <div className="mt-auto flex flex-col gap-2.5 pt-3"><Primary onClick={start}>Nochmal</Primary><Secondary href={back}>Zu den Regeln</Secondary></div>
       </main>
     </>
   );
   const q = qs[k], [whyDe, whyEn] = q.why.split("\u0001"), answered = pick !== null;
   const next = () => { if (k + 1 >= qs.length) { finish(`K-${cat}`, right, qs.length); setDone(true); } else { setK(k + 1); setPick(null); } };
-  const choose = (o: string) => { if (answered) return; setPick(o); if (o === q.answer) setRight((r) => r + 1); else { setWrong((w) => [...w, q]); if (q.p !== undefined) kMiss(`K#${q.verb.inf}#${q.p}`); } };
+  const choose = (o: string) => { if (answered) return; setPick(o); if (o === q.answer) setRight((r) => r + 1); else { setWrong((w) => [...w, q]); const key = q.miss ?? (q.p !== undefined ? `K#${q.verb.inf}#${q.p}` : ""); if (key) kMiss(key); } };
   return (
     <>
-      <FocusBar close="/bibliothek/konjugation/" title={`Konjugation · ${label}`} sub={`Frage ${k + 1} von ${qs.length}`} />
+      <FocusBar close={back} title={title} sub={`Frage ${k + 1} von ${qs.length}`} />
       <main className="mx-auto flex w-full max-w-[640px] flex-1 flex-col gap-5 px-5 py-6 md:py-10">
         <div>
           <div className="text-sm text-mute">{q.verb.inf} · <span lang="en">{q.verb.en}</span></div>
-          <p className="mt-2 font-serif text-[34px] leading-tight font-semibold">{q.pron} <span className="border-b-2 border-ink px-3">{answered ? q.answer : "\u00a0\u00a0\u00a0\u00a0"}</span>{q.verb.prefix ? <span> … {q.verb.prefix}</span> : null}</p>
+          {q.gap
+            ? <><p className="mt-2 font-serif text-[30px] leading-snug font-semibold" lang="de" translate="no">{q.gap[0]}<span className="border-b-2 border-ink px-3">{answered ? q.answer : "\u00a0\u00a0\u00a0\u00a0"}</span>{q.gap[1]}</p>{q.en && <En className="mt-1">{q.en}</En>}</>
+            : <p className="mt-2 font-serif text-[34px] leading-tight font-semibold">{q.pron} <span className="border-b-2 border-ink px-3">{answered ? q.answer : "\u00a0\u00a0\u00a0\u00a0"}</span>{q.verb.prefix ? <span> … {q.verb.prefix}</span> : null}</p>}
         </div>
         <div role="radiogroup" aria-label="Antworten" className="flex flex-col gap-2.5">
           {q.options.map((o) => {

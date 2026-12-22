@@ -496,3 +496,48 @@ test("Hilfe answers app questions and looks words up", async ({ page }) => {
   const res = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
   expect(res.violations.filter((v) => ["serious", "critical"].includes(v.impact ?? ""))).toEqual([]);
 });
+
+test("Zeitformen: three tenses, filter, person switch, rules", async ({ page, isMobile }) => {
+  await onboard(page);
+  await page.goto("/bibliothek/konjugation/#zeitformen");
+  await expect(page.getByRole("tab", { name: "Zeitformen" })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("button", { name: "Mit „sein“" }).click();
+  if (isMobile) await page.getByRole("button", { name: /^fahren/ }).click();
+  const box = isMobile ? page.getByRole("listitem").filter({ hasText: /^fahren/ }) : page.getByRole("row", { name: /^fahren/ });
+  await expect(box).toContainText("fuhr");
+  await expect(box).toContainText("bin gefahren");
+  await expect(box).toContainText("Ich bin mit dem Zug nach Wien gefahren.");
+  await page.getByRole("button", { name: "er/sie/es" }).click();
+  await expect(box).toContainText("ist gefahren");
+  await page.getByText("Regeln: haben oder sein, ge-, Präteritum").click();
+  await expect(page.getByText("verkaufen → verkauft (nicht: geverkauft)")).toBeVisible();
+  await noOverflow(page);
+  for (const dark of [false, true]) {
+    if (dark) { await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("b1praxis2") || "{}"); s.state.settings.dark = true; localStorage.setItem("b1praxis2", JSON.stringify(s)); }); await page.reload(); await page.waitForTimeout(400); if (isMobile) await page.getByRole("button", { name: /^fahren/ }).click(); }
+    const res = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
+    expect(res.violations.filter((v) => ["serious", "critical"].includes(v.impact ?? "")).map((v) => v.id + v.nodes[0].target)).toEqual([]);
+  }
+});
+
+test("tense quizzes work and a miss lands in the Fehlerheft", async ({ page }) => {
+  await onboard(page);
+  let wrong = 0;
+  for (const k of ["haben-sein", "partizip", "praeteritum"]) {
+    await page.goto(`/ueben/konjugation/${k}/`);
+    await page.getByRole("button", { name: "Starten" }).click();
+    for (let i = 0; i < 10; i++) {
+      await page.getByRole("radio").first().click();
+      if (await page.getByText("Nicht ganz.").isVisible()) wrong++;
+      await expect(page.getByText(/^(Richtig|Nicht ganz)\.$/)).toBeVisible();
+      await page.getByRole("button", { name: i === 9 ? "Ergebnis ansehen" : "Weiter" }).click();
+    }
+    await expect(page.getByText(/\d+ von 10/)).toBeVisible();
+    await noOverflow(page);
+  }
+  expect(wrong).toBeGreaterThan(0);
+  await page.goto("/fehlerheft/");
+  await expect(page.getByText(new RegExp(`${wrong} Konjugation`))).toBeVisible();
+  await expect(page.getByRole("link", { name: "Regeln öffnen" }).first()).toHaveAttribute("href", /#zeitformen$/);
+  await page.getByRole("link", { name: /Fehler üben/ }).click();
+  await expect(page.getByRole("radio").first()).toBeVisible();
+});
