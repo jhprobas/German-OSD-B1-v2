@@ -126,7 +126,10 @@ export function WordTipProvider({ children }: { children: React.ReactNode }) {
 }
 
 /** Renders German text with each word as a tappable span. */
-export function De({ text, className, as: Tag = "span" }: { text: string; className?: string; as?: "span" | "p" | "div" | "h2" | "h3" }) {
+export function De({ text: raw, className, as: Tag = "span", hi }: { text: string; hi?: boolean; className?: string; as?: "span" | "p" | "div" | "h2" | "h3" }) {
+  // hi: *stars* in the text mark a highlighted part, also inside one word (*auf*stehen stays one tappable word).
+  const on: boolean[] = []; let text = raw;
+  if (hi) { text = ""; let m = false; for (const c of raw) { if (c === "*") m = !m; else { for (let i = 0; i < c.length; i++) on.push(m); text += c; } } }
   const show = useContext(Ctx);
   const last = useRef<{ t: number; el: EventTarget | null }>({ t: 0, el: null });
   const onClick = (ev: React.MouseEvent) => {
@@ -141,9 +144,16 @@ export function De({ text, className, as: Tag = "span" }: { text: string; classN
     else last.current = { t: now, el };
   };
   const parts = text.split(/(\p{L}[\p{L}\-]*)/u);
+  const at = parts.map((_, i) => parts.slice(0, i).join("").length);
+  const mark = (p: string, from: number) => {
+    if (!hi) return p;
+    const out: React.ReactNode[] = []; let i = 0;
+    while (i < p.length) { let j = i; while (j < p.length && on[from + j] === on[from + i]) j++; const t = p.slice(i, j); out.push(on[from + i] ? <mark key={i} className="rounded bg-mark text-ink">{t}</mark> : t); i = j; }
+    return out;
+  };
   return (
     <Tag className={className} onClick={onClick} onPointerUp={onPointerUp} style={{ touchAction: "manipulation" }}>
-      {parts.map((p, i) => (i % 2 ? <span key={i} className="w">{p}</span> : p))}
+      {parts.map((p, i) => (i % 2 ? <span key={i} className="w">{mark(p, at[i])}</span> : hi ? <span key={i}>{mark(p, at[i])}</span> : p))}
     </Tag>
   );
 }

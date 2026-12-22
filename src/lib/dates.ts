@@ -1,3 +1,5 @@
+/** Calendar day on the learner's own clock (YYYY-MM-DD). Not UTC: in Dhaka the UTC day only changes at 6 am. */
+export const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 export const daysUntil = (iso: string) => {
   const t = new Date(iso + "T00:00:00").getTime(); const now = new Date(); now.setHours(0, 0, 0, 0);
   return Math.max(0, Math.round((t - now.getTime()) / 86_400_000));

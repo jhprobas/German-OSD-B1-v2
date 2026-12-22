@@ -7,7 +7,7 @@ import { useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useStore, useHydrated, useNow } from "@/lib/store";
 import { lesenPath, hoerenPath, schreibenPath, sprechenPath, nextUnit, currentStufe, lesenPoints, hoerenPoints, schreibenPoints, sprechenPoints, type SetLite } from "@/lib/path";
-import { daysUntil, greeting, shortDate } from "@/lib/dates";
+import { dayKey, daysUntil, greeting, shortDate } from "@/lib/dates";
 import { Icon } from "@/components/Icon";
 import { Bar, Card, Secondary, Segments, Skeleton } from "@/components/ui";
 import { Countdown } from "@/components/Shell";
@@ -42,7 +42,7 @@ export function Heute({ sets, lessons }: { sets: SetLite[]; lessons: Record<Leve
   for (const lv of ["A1", "A2", "B1"] as Level[]) { const i = lessons[lv].findIndex((ks) => ks.some((k) => !srs[k])); if (i >= 0) { nl = { lv, n: i + 1, words: lessons[lv][i].slice(0, 4) }; break; } }
   // Streak with one free rest day per week (Mon–Sun), so one missed day does not reset everything. Today still counts as open.
   const st = (() => {
-    const key = (x: Date) => x.toISOString().slice(0, 10), has = (x: Date) => days.includes(key(x));
+    const key = dayKey, has = (x: Date) => days.includes(key(x));
     const wk = (x: Date) => { const y = new Date(x); y.setDate(y.getDate() - ((y.getDay() + 6) % 7)); return key(y); };
     const d = new Date(); if (!has(d)) d.setDate(d.getDate() - 1);
     let c = 0; const rest = new Set<string>();

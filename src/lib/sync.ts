@@ -5,10 +5,10 @@
 import { create } from "zustand";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
-import { useStore, type Attempt, type Srs } from "./store";
+import { useStore, type Attempt, type Srs, type OwnTip } from "./store";
 
-type Synced = Pick<ReturnType<typeof useStore.getState>, "profile" | "settings" | "attempts" | "history" | "strategies" | "srs" | "fixed" | "kmiss" | "days">;
-const KEYS = ["profile", "settings", "attempts", "history", "strategies", "srs", "fixed", "kmiss", "days"] as const;
+type Synced = Pick<ReturnType<typeof useStore.getState>, "profile" | "settings" | "attempts" | "history" | "strategies" | "srs" | "fixed" | "kmiss" | "tips" | "days">;
+const KEYS = ["profile", "settings", "attempts", "history", "strategies", "srs", "fixed", "kmiss", "tips", "days"] as const;
 const pick = (s: Synced): Synced => Object.fromEntries(KEYS.map((k) => [k, s[k]])) as Synced;
 
 export const useSync = create<{ session: Session | null; status: "off" | "syncing" | "ok" | "error"; lastSync: number | null; error: string | null }>(() => ({ session: null, status: "off", lastSync: null, error: null }));
@@ -23,10 +23,12 @@ export function merge(local: Synced, remote: Partial<Synced> | null): Synced {
   for (const [k, t] of Object.entries(local.fixed || {})) fixed[k] = Math.max(t, fixed[k] || 0);
   const kmiss: Record<string, number> = { ...(remote.kmiss || {}) };
   for (const [k, t] of Object.entries(local.kmiss || {})) kmiss[k] = Math.max(t, kmiss[k] || 0);
+  const tips: Record<string, OwnTip> = { ...(remote.tips || {}) };
+  for (const [k, t] of Object.entries(local.tips || {})) if (!tips[k] || t.at >= tips[k].at) tips[k] = t;
   const seen = new Set<string>(); const history = [...(remote.history || []), ...local.history].filter((h) => { const id = `${h.key}@${h.at}`; if (seen.has(id)) return false; seen.add(id); return true; }).sort((a, b) => a.at - b.at).slice(-400);
   const profile = local.profile.onboarded ? local.profile : { ...local.profile, ...(remote.profile || {}) };
   return {
-    profile, settings: { ...(remote.settings || {}), ...local.settings }, attempts, history, srs, fixed, kmiss,
+    profile, settings: { ...(remote.settings || {}), ...local.settings }, attempts, history, srs, fixed, kmiss, tips,
     strategies: { ...(remote.strategies || {}), ...local.strategies },
     days: Array.from(new Set([...(remote.days || []), ...local.days])).sort(),
   };

@@ -92,7 +92,7 @@ export function Onboarding() {
         <>
           <Progress step={step} />
           <h1 className="font-serif text-[30px] leading-tight font-semibold">Hier fängst du an.<En className="text-sm">This is where you start.</En></h1>
-          <p className="text-[15px] leading-relaxed text-ink-2">Zuerst Lesen: fünf kurze Strategiekarten (je 2 Minuten), dann jeder Prüfungsteil einzeln mit echten Aufgaben. Hören, Schreiben und Sprechen kommen in den nächsten Versionen dazu.<En>First reading: five short strategy cards (2 minutes each), then each exam part on its own with real tasks. Listening, writing and speaking come in the next versions.</En></p>
+          <p className="text-[15px] leading-relaxed text-ink-2">Zuerst Lesen: fünf kurze Strategiekarten (je 2 Minuten), dann jeder Prüfungsteil einzeln mit echten Aufgaben. Hören, Schreiben und Sprechen sind auch schon da: Du kannst jeden Teil jederzeit üben.<En>First reading: five short strategy cards (2 minutes each), then each exam part on its own with real tasks. Listening, writing and speaking are ready too: you can practise any part at any time.</En></p>
           <section className="flex flex-col gap-1 rounded-[18px] bg-fog p-4">
             <div className="text-[13px] text-mute">Deine erste Einheit · heute<En className="inline"> · Your first session · today</En></div>
             <div className="font-serif text-[22px] font-semibold">Strategie Lesen Teil 1</div><En className="-mt-1 text-xs">Reading strategy, part 1</En>

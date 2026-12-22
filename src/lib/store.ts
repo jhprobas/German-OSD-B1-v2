@@ -2,8 +2,10 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { useSyncExternalStore } from "react";
+import { dayKey } from "./dates";
 
 export type Attempt = { answers: Record<number, string>; done: boolean; correct: number; total: number; at: number };
+export type OwnTip = { kind: "wort" | "satz" | "trick"; title: string; note: string; at: number; del?: true };
 export type Srs = { box: number; due: number };
 
 type State = {
@@ -15,6 +17,7 @@ type State = {
   srs: Record<string, Srs>;
   fixed: Record<string, number>; // Fehlerheft: item key (<part>#<n>) -> time it was answered right again
   kmiss: Record<string, number>; // Fehlerheft: Konjugation form answered wrong (K#<verb>#<pronoun>) -> time
+  tips: Record<string, OwnTip>; // the learner's own tips; del keeps a deleted tip deleted after a sync
   days: string[];
   setProfile: (p: Partial<State["profile"]>) => void;
   setSettings: (s: Partial<State["settings"]>) => void;
@@ -24,6 +27,7 @@ type State = {
   seeStrategy: (id: string) => void;
   fix: (key: string) => void;
   kMiss: (key: string) => void;
+  saveTip: (id: string, t: Omit<OwnTip, "at">) => void;
   grade: (word: string, result: 0 | 1 | 2) => void;
   resetAll: () => void;
 };
@@ -31,11 +35,11 @@ type State = {
 const DAY = 86_400_000;
 // Leitner boxes: Nochmal stays in box 0 (again in 1 min), Schwer +1 day, Gewusst grows 1, 3, 7, 14, 30 days.
 const STEPS = [0, 1, 3, 7, 14, 30];
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => dayKey();
 const initial = {
   profile: { name: "", minutes: 30 as const, examDate: "2027-01-15", centre: "Jupiter GSD, Dhaka", onboarded: false },
   settings: { voice: "m" as const, rate: 0.95, showEn: true, dark: false },
-  attempts: {}, history: [], strategies: {}, srs: {}, fixed: {}, kmiss: {}, days: [],
+  attempts: {}, history: [], strategies: {}, srs: {}, fixed: {}, kmiss: {}, tips: {}, days: [],
 };
 
 export const useStore = create<State>()(
@@ -63,6 +67,7 @@ export const useStore = create<State>()(
       seeStrategy: (id) => set((s) => ({ strategies: { ...s.strategies, [id]: true } })),
       fix: (key) => set((s) => ({ fixed: { ...s.fixed, [key]: Date.now() } })),
       kMiss: (key) => set((s) => ({ kmiss: { ...s.kmiss, [key]: Date.now() } })),
+      saveTip: (id, t) => set((s) => ({ tips: { ...s.tips, [id]: { ...t, at: Date.now() } } })),
       grade: (word, r) =>
         set((s) => {
           const cur = s.srs[word] || { box: 0, due: 0 };

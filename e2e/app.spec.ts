@@ -603,3 +603,79 @@ test("Wendungen: topics, search in both languages, topic page and quiz", async (
   await noOverflow(page);
   await axeBoth(page);
 });
+
+test("Tipps: list, prefix lesson with groups, group quiz and full quiz", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/bibliothek/");
+  await page.getByRole("link", { name: /Tipps & Tricks/ }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Tipps & Tricks" })).toBeVisible();
+  await noOverflow(page); await axeBoth(page); await page.goto("/bibliothek/tipps/");
+  await page.getByRole("button", { name: "Sätze" }).click();
+  await expect(page.getByRole("link", { name: /weil, denn, deshalb/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /16 kleine Wörter/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Alle" }).click();
+  await page.getByRole("link", { name: /16 kleine Wörter/ }).click();
+  await expect(page.getByText("aufstehen", { exact: true })).toBeVisible();
+  for (const [tab, word] of [["ein · ab · weg · zurück", "zurückrufen"], ["mit · vor · nach · los", "losfahren"], ["be · ent · zer · er", "zerbrechen"]]) {
+    await page.getByRole("tab", { name: tab }).click();
+    await expect(page.getByText(word, { exact: true })).toBeVisible();
+    await noOverflow(page);
+  }
+  await axeBoth(page);
+  await page.getByRole("link", { name: "Gruppe testen" }).click();
+  await page.getByRole("button", { name: "Starten" }).click();
+  await expect(page.getByText(/Frage 1 von 5/)).toBeVisible();
+  for (let i = 0; i < 5; i++) { await page.getByRole("radio").first().click(); await expect(page.getByText(/^(Richtig|Nicht ganz)\. Sag es jetzt laut\.$/)).toBeVisible(); if (i === 0) await noOverflow(page); await page.getByRole("button", { name: i === 4 ? "Ergebnis ansehen" : "Weiter" }).click(); }
+  await expect(page.getByText(/\d von 5/)).toBeVisible();
+  await page.getByRole("link", { name: "Zum Tipp" }).click();
+  await expect(page.getByText(/zuletzt \d\/5/)).toBeVisible();
+});
+
+test("every tip opens and its quiz can be finished", async ({ page }) => {
+  await onboard(page);
+  for (const id of ["vorsilben", "artikel", "lange-woerter", "verb-position", "kleine-woerter"]) {
+    await page.goto(`/bibliothek/tipps/${id}/`); await noOverflow(page);
+    await page.goto(`/ueben/tipps/${id}/`);
+    await page.getByRole("button", { name: "Starten" }).click();
+    for (let i = 0; i < 10; i++) {
+      await page.getByRole("radio").first().click(); await noOverflow(page);
+      const end = page.getByRole("button", { name: "Ergebnis ansehen" });
+      if (await end.isVisible()) { await end.click(); break; }
+      await page.getByRole("button", { name: "Weiter" }).click();
+    }
+    await expect(page.getByText(/\d+ von \d+/)).toBeVisible(); await noOverflow(page);
+  }
+});
+
+test("own tips: add in Bangla, edit, delete, undo, still there after reload", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/bibliothek/tipps/");
+  await page.getByRole("button", { name: "Tipp hinzufügen" }).click();
+  await expect(page.getByRole("button", { name: "Speichern" })).toBeDisabled();
+  await page.getByText("Trick", { exact: true }).click();
+  await page.getByLabel("Das will ich mir merken").fill("dass: Verb am Ende");
+  await page.getByLabel(/Erklärung oder Beispiel/).fill("ক্রিয়া শেষে বসে");
+  await noOverflow(page); await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("ক্রিয়া শেষে বসে")).toBeVisible();
+  await page.getByRole("button", { name: /^Ändern/ }).click();
+  await page.getByLabel("Das will ich mir merken").fill("weil: Verb am Ende"); await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.getByText("weil: Verb am Ende")).toBeVisible();
+  await page.getByRole("button", { name: /^Löschen/ }).click();
+  await expect(page.getByText("weil: Verb am Ende")).toHaveCount(0);
+  await page.getByRole("button", { name: "Rückgängig" }).click();
+  await page.goto("/bibliothek/tipps/#meine"); await page.reload();
+  await expect(page.getByText("weil: Verb am Ende")).toBeVisible();
+  await axeBoth(page);
+});
+
+test.describe("early morning in Dhaka", () => {
+  test.use({ timezoneId: "Asia/Dhaka" });
+  test("practice at 1:30 am counts for the local day", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-12-22T19:30:00Z"));
+    await onboard(page);
+    await page.goto("/ueben/tipps/artikel/"); await page.getByRole("button", { name: "Starten" }).click();
+    for (let i = 0; i < 10; i++) { await page.getByRole("radio").first().click(); await page.getByRole("button", { name: i === 9 ? "Ergebnis ansehen" : "Weiter" }).click(); }
+    const days = await page.evaluate(() => JSON.parse(localStorage.getItem("b1praxis2") || "{}").state.days);
+    expect(days).toEqual(["2026-12-23"]);
+  });
+});
