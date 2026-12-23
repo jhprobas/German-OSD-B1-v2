@@ -679,3 +679,67 @@ test.describe("early morning in Dhaka", () => {
     expect(days).toEqual(["2026-12-23"]);
   });
 });
+
+const showText = async (page: Page) => { const t = page.getByRole("tab", { name: "Text", exact: true }); if (await t.isVisible()) await t.click(); };
+const marked = (page: Page) => page.locator(".w.hl");
+
+test("highlighter: tap, swipe, remove, no answer picked, kept after reload", async ({ page, isMobile }) => {
+  await onboard(page);
+  await page.goto("/ueben/lesen/2/2/");
+  const pen = page.getByRole("button", { name: "Markieren", exact: true });
+  await pen.click();
+  await expect(pen).toHaveAttribute("aria-pressed", "true");
+  // a word inside an answer option: marked, but not chosen
+  const word = page.locator("fieldset label .w").first();
+  if (isMobile) await word.tap(); else await word.click();
+  await expect(marked(page)).toHaveCount(1);
+  await expect(page.locator("input[type=radio]:checked")).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await noOverflow(page);
+  await showText(page);
+  const w = page.locator("[data-zone=t] article p .w");
+  await w.nth(3).scrollIntoViewIfNeeded();
+  const a = (await w.nth(1).boundingBox())!, b = (await w.nth(4).boundingBox())!;
+  if (isMobile) {
+    const c = await page.context().newCDPSession(page), pt = (r: typeof a) => [{ x: r.x + r.width / 2, y: r.y + r.height / 2 }];
+    await c.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt(a) });
+    for (let i = 1; i <= 6; i++) await c.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: a.x + a.width / 2 + ((b.x + b.width / 2 - a.x - a.width / 2) * i) / 6, y: a.y + a.height / 2 + ((b.y - a.y) * i) / 6 }] });
+    await c.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  } else { await page.mouse.move(a.x + 4, a.y + 6); await page.mouse.down(); await page.mouse.move(b.x + 4, b.y + 6, { steps: 8 }); await page.mouse.up(); }
+  await expect(marked(page)).toHaveCount(5);
+  if (isMobile) await w.nth(2).tap(); else await w.nth(2).click();
+  await expect(marked(page)).toHaveCount(4);
+  await page.getByRole("button", { name: "Fertig" }).click();
+  await page.reload(); await showText(page);
+  await expect(marked(page)).toHaveCount(4);
+  await axeBoth(page);
+  // switched off again: answers work as before
+  const q = page.getByRole("tab", { name: "Fragen" }); if (await q.isVisible()) await q.click();
+  await page.locator("fieldset label").nth(1).click();
+  await expect(page.locator("input[type=radio]:checked")).toHaveCount(1);
+  await page.getByRole("button", { name: "Markieren", exact: true }).click();
+  await page.getByRole("button", { name: "Alles löschen" }).click();
+  await expect(marked(page)).toHaveCount(0);
+});
+
+test("highlighter in Hören marks questions", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/ueben/hoeren/2/1/");
+  await page.getByRole("button", { name: /Hören starten/ }).click();
+  await page.getByRole("button", { name: "Markieren", exact: true }).click();
+  await page.locator("legend .w").nth(1).click();
+  await expect(marked(page)).toHaveCount(1);
+  await expect(page.locator("input[type=radio]:checked")).toHaveCount(0);
+  await noOverflow(page); await axeBoth(page);
+});
+
+test("the proof is marked yellow in every kind of set, not only the official one", async ({ page }) => {
+  await onboard(page);
+  for (const [set, teil] of [[2, 1], [15, 2], [29, 5]]) {
+    await page.goto(`/ueben/lesen/${set}/${teil}/`);
+    const now = page.getByRole("checkbox", { name: /Lösung sofort zeigen/ }); await now.check();
+    await page.locator("fieldset label").first().click();
+    await page.getByRole("button", { name: "Im Text zeigen" }).click();
+    await expect(page.locator("mark[data-ev]").first()).toBeVisible();
+  }
+});

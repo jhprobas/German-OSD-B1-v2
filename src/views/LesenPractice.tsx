@@ -5,6 +5,7 @@ import { useStore, useHydrated, attemptKey } from "@/lib/store";
 import { De } from "@/components/Words";
 import { Icon } from "@/components/Icon";
 import { Bar, FocusBar, Primary, Secondary } from "@/components/ui";
+import { useMarker } from "@/components/Marker";
 import { En } from "@/components/En";
 
 const LABEL: Record<string, string> = { R: "Richtig", F: "Falsch", J: "Ja", N: "Nein", "0": "Keine Anzeige (0)" };
@@ -40,6 +41,8 @@ export function LesenPractice({ setId, setName, part }: { setId: number; setName
   const key = attemptKey(setId, part.n);
   const attempt = useStore((s) => s.attempts[key]);
   const { answer, finish, resetAttempt, setSettings } = useStore();
+  const area = useRef<HTMLDivElement>(null);
+  const marker = useMarker(key, area);
   const instant = useStore((s) => !!s.settings.instant);
   const answers = useMemo(() => attempt?.answers || {}, [attempt]);
   const items = part.items;
@@ -76,7 +79,7 @@ export function LesenPractice({ setId, setName, part }: { setId: number; setName
   const mm = String(Math.floor(left / 60)).padStart(2, "0"), ss = String(left % 60).padStart(2, "0");
 
   const Text = (
-    <div ref={textRef} translate="no" className="mx-auto max-w-[640px]">
+    <div ref={textRef} data-zone="t" translate="no" className="mx-auto max-w-[640px]">
       <De as="p" text={part.intro} className="mb-5 text-sm leading-relaxed text-ink-2" />
       {part.type === "match" && (
         <div className="flex flex-col gap-3">
@@ -140,11 +143,12 @@ export function LesenPractice({ setId, setName, part }: { setId: number; setName
   return (
     <>
       <FocusBar close="/lernpfad/" title={`Lesen · Teil ${part.n} · ${part.title.split(" · ")[0]}`} sub={`${setName} · ${instant ? "Übung" : "Prüfungsmodus"} · ${items.length - open} von ${items.length} beantwortet`}
-        right={<span className={`font-serif text-[22px] font-semibold tabular-nums ${left === 0 ? "text-bad" : ""}`} aria-label={`Noch ${mm} Minuten ${ss} Sekunden`}>{mm}:{ss}</span>} />
+        right={<>{marker.button}<span className={`font-serif text-[22px] font-semibold tabular-nums ${left === 0 ? "text-bad" : ""}`} aria-label={`Noch ${mm} Minuten ${ss} Sekunden`}>{mm}:{ss}</span></>} />
+      {marker.bar}
       <div role="tablist" aria-label="Ansicht" className="mx-4 mt-3 grid grid-cols-2 rounded-xl bg-fog p-1 md:hidden">
         {(["text", "fragen"] as const).map((t) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`min-h-10 rounded-[9px] text-[15px] ${tab === t ? "bg-paper font-semibold shadow-sm" : "text-mute"}`}>{t === "text" ? (part.type === "match" ? "Anzeigen" : "Text") : "Fragen"}</button>)}
       </div>
-      <div className="flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[55fr_45fr]">
+      <div ref={area} className={`${marker.className} flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[55fr_45fr]`}>
         <section aria-label="Text" tabIndex={0} className={`${tab === "text" ? "block" : "hidden"} overflow-y-auto px-5 py-5 md:block md:max-h-[calc(100dvh-60px)] md:border-r md:border-line md:px-14 md:py-10`}>{Text}</section>
         <section aria-label="Fragen" tabIndex={-1} className={`${tab === "fragen" ? "flex" : "hidden"} flex-1 flex-col gap-4 bg-[color-mix(in_srgb,var(--fog)_35%,var(--paper))] px-5 py-5 md:flex md:max-h-[calc(100dvh-60px)] md:overflow-y-auto md:px-12 md:py-10`}>
           <nav aria-label="Fragen" className="flex flex-wrap gap-2">
@@ -154,6 +158,7 @@ export function LesenPractice({ setId, setName, part }: { setId: number; setName
           </nav>
           {part.type === "jn" && <p className="text-sm text-ink-2">Ist die Person dafür (Ja) oder dagegen (Nein)?</p>}
           {part.texts.length > 1 && it.t != null && part.texts[it.t] && <p className="text-[13px] text-mute">Zu Text {it.t + 1}: {part.texts[it.t].head}</p>}
+          <div data-zone={`q${it.n}`} className="flex flex-col gap-4">
           <h2 ref={qRef} tabIndex={-1} translate="no" className="text-[19px] leading-snug font-semibold md:text-[21px]">
             <span className="mr-1.5 text-mute">{it.n}.</span>{it.who && <span className="block text-sm font-medium text-mute">{it.who}</span>}<De text={it.q} />
           </h2>
@@ -169,6 +174,7 @@ export function LesenPractice({ setId, setName, part }: { setId: number; setName
                 </label>);
             })}
           </fieldset>
+          </div>
           <div role="status" aria-label="Rückmeldung">
             {!instant && <p className="text-sm text-ink-2">Du kannst jede Antwort bis zur Abgabe ändern. Die Lösung siehst du danach.<En>You can change any answer until you hand in. You see the solution afterwards.</En></p>}
             {shown && (

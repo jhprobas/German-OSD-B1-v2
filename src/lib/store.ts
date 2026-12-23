@@ -18,6 +18,7 @@ type State = {
   fixed: Record<string, number>; // Fehlerheft: item key (<part>#<n>) -> time it was answered right again
   kmiss: Record<string, number>; // Fehlerheft: Konjugation form answered wrong (K#<verb>#<pronoun>) -> time
   tips: Record<string, OwnTip>; // the learner's own tips; del keeps a deleted tip deleted after a sync
+  hl: Record<string, Record<string, number[]>>; // highlighter: task key -> zone -> word numbers (device only)
   days: string[];
   setProfile: (p: Partial<State["profile"]>) => void;
   setSettings: (s: Partial<State["settings"]>) => void;
@@ -28,6 +29,7 @@ type State = {
   fix: (key: string) => void;
   kMiss: (key: string) => void;
   saveTip: (id: string, t: Omit<OwnTip, "at">) => void;
+  setMarks: (key: string, zone?: string, words?: number[]) => void; // without a zone: clear the task
   grade: (word: string, result: 0 | 1 | 2) => void;
   resetAll: () => void;
 };
@@ -39,7 +41,7 @@ const today = () => dayKey();
 const initial = {
   profile: { name: "", minutes: 30 as const, examDate: "2027-01-15", centre: "Jupiter GSD, Dhaka", onboarded: false },
   settings: { voice: "m" as const, rate: 0.95, showEn: true, dark: false },
-  attempts: {}, history: [], strategies: {}, srs: {}, fixed: {}, kmiss: {}, tips: {}, days: [],
+  attempts: {}, history: [], strategies: {}, srs: {}, fixed: {}, kmiss: {}, tips: {}, hl: {}, days: [],
 };
 
 export const useStore = create<State>()(
@@ -63,11 +65,12 @@ export const useStore = create<State>()(
             days: s.days.includes(d) ? s.days : [...s.days, d],
           };
         }),
-      resetAttempt: (key) => set((s) => { const x = { ...s.attempts }; delete x[key]; return { attempts: x }; }),
+      resetAttempt: (key) => set((s) => { const x = { ...s.attempts }; delete x[key]; const hl = { ...s.hl }; delete hl[key]; return { attempts: x, hl }; }),
       seeStrategy: (id) => set((s) => ({ strategies: { ...s.strategies, [id]: true } })),
       fix: (key) => set((s) => ({ fixed: { ...s.fixed, [key]: Date.now() } })),
       kMiss: (key) => set((s) => ({ kmiss: { ...s.kmiss, [key]: Date.now() } })),
       saveTip: (id, t) => set((s) => ({ tips: { ...s.tips, [id]: { ...t, at: Date.now() } } })),
+      setMarks: (key, zone, words) => set((s) => { const hl = { ...s.hl }; if (zone === undefined) delete hl[key]; else hl[key] = { ...hl[key], [zone]: words ?? [] }; return { hl }; }),
       grade: (word, r) =>
         set((s) => {
           const cur = s.srs[word] || { box: 0, due: 0 };

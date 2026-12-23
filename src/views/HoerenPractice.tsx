@@ -1,11 +1,12 @@
 "use client";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { HItem, HoerenPart } from "@/lib/types";
 import { useStore, useHydrated, hoerKey } from "@/lib/store";
 import { HoerPlayer } from "@/lib/hoerplayer";
 import { speak } from "@/lib/speech";
 import { De } from "@/components/Words";
 import { En, Bi } from "@/components/En";
+import { useMarker } from "@/components/Marker";
 import { Icon } from "@/components/Icon";
 import { Bar, FocusBar, Primary, Secondary } from "@/components/ui";
 
@@ -53,8 +54,8 @@ function PlayerCard({ player, canSeek, label }: { player: HoerPlayer; canSeek: b
 function Question({ part, it, given, onPick, show }: { part: HoerenPart; it: HItem; given?: string; onPick?: (v: string) => void; show?: boolean }) {
   const cs = choices(part, it);
   return (
-    <fieldset translate="no" className="flex flex-col gap-2.5">
-      <legend className="mb-2.5 text-[18px] leading-snug font-semibold md:text-[20px]"><span className="mr-1.5 text-mute">{it.n}.</span>{it.q}</legend>
+    <fieldset data-zone={`q${it.n}`} translate="no" className="flex flex-col gap-2.5">
+      <legend className="mb-2.5 text-[18px] leading-snug font-semibold md:text-[20px]"><span className="mr-1.5 text-mute">{it.n}.</span><De text={it.q} /></legend>
       <div className={it.type === "rf" ? "grid grid-cols-2 gap-2.5" : "flex flex-col gap-2.5"}>
         {cs.map((c) => {
           const sel = given === c.v, right = show && c.v === it.a, wrong = show && sel && c.v !== it.a;
@@ -62,7 +63,7 @@ function Question({ part, it, given, onPick, show }: { part: HoerenPart; it: HIt
             <label key={c.v} className={`flex min-h-[54px] cursor-pointer items-center gap-3.5 rounded-[14px] border-[1.5px] px-4 py-2 text-[15px] leading-snug md:text-base ${it.type === "rf" ? "justify-center font-semibold" : ""} ${right ? "border-ok bg-card" : wrong ? "border-bad bg-card" : sel ? "border-ink bg-fog" : "border-line bg-card hover:border-ink"}`}>
               <input type="radio" name={`h${it.n}`} value={c.v} checked={sel} disabled={show} onChange={() => onPick?.(c.v)} className={it.type === "rf" ? "sr-only" : "size-5 flex-none accent-[var(--ink)]"} />
               {c.letter && <b className="w-4 flex-none">{c.v}</b>}
-              <span className="min-w-0">{c.t}</span>
+              <span className="min-w-0">{it.type === "rf" ? c.t : <De text={c.t} />}</span>
               {right && <Icon name="check" size={18} className="ml-auto flex-none text-ok" />}{wrong && <Icon name="x" size={18} className="ml-auto flex-none text-bad" />}
             </label>
           );
@@ -78,6 +79,8 @@ export function HoerenPractice({ setId, setName, part }: { setId: number; setNam
   const h = useHydrated();
   const key = hoerKey(setId, part.n);
   const attempt = useStore((s) => s.attempts[key]);
+  const area = useRef<HTMLDivElement>(null);
+  const marker = useMarker(key, area);
   const voice = useStore((s) => s.settings.voice);
   const settings = useStore((s) => s.settings);
   const { answer, finish, resetAttempt } = useStore();
@@ -171,8 +174,9 @@ export function HoerenPractice({ setId, setName, part }: { setId: number; setNam
   const canSeek = mode === "ueben";
   return (
     <>
-      <FocusBar close={`/pruefungen/${setId}/`} title={`${title} · ${part.title}`} sub={`${setName} · ${canSeek ? "Übungsmodus" : "Prüfungsmodus"} · wird gespeichert`} />
-      <div className="flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[5fr_7fr]">
+      <FocusBar close={`/pruefungen/${setId}/`} title={`${title} · ${part.title}`} sub={`${setName} · ${canSeek ? "Übungsmodus" : "Prüfungsmodus"} · wird gespeichert`} right={marker.button} />
+      {marker.bar}
+      <div ref={area} className={`${marker.className} flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[5fr_7fr]`}>
         <section aria-label="Audio und Hinweise" className="sticky top-[60px] z-10 border-b border-line bg-paper px-4 py-3 md:static md:border-r md:border-b-0 md:bg-fog md:px-14 md:py-10">
           <div className="mx-auto max-w-[460px]">
             <PlayerCard player={player} canSeek={canSeek} label={part.title} />

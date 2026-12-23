@@ -9,6 +9,7 @@ const P: Record<string, React.ReactNode> = {
   lock: <><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>, chev: <path d="M9 6l6 6-6 6" />, down: <path d="M6 9l6 6 6-6" />,
   flame: <path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-6 1 1 2 2 3 2 0-2-1-4 0-6z" />,
   speaker: <><path d="M4 10v4h4l5 4V6L8 10z" /><path d="M16 9a4 4 0 0 1 0 6" /></>,
+  pen: <><path d="M14.5 4.5l5 5L10 19l-5 1 1-5z" /><path d="M12.5 6.5l5 5" /></>,
   pause: <><path d="M8 5v14M16 5v14" /></>, back10: <><path d="M4 12a8 8 0 1 0 3-6.2" /><path d="M4 4v4h4" /></>,
   head: <><path d="M4 15v-3a8 8 0 0 1 16 0v3" /><rect x="3" y="14" width="4" height="6" rx="1" /><rect x="17" y="14" width="4" height="6" rx="1" /></>,
   card: <><rect x="3" y="6" width="14" height="14" rx="2" /><path d="M7 2h12a2 2 0 0 1 2 2v12" /></>,

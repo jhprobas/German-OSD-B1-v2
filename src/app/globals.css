@@ -55,6 +55,11 @@ body {
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px; }
 button { cursor: pointer; }
 mark.ev { background: var(--mark); color: inherit; padding: 1px 0; border-radius: 2px; }
+/* The learner's own highlighter. hl-j also fills the gap to the next marked word. */
+.w.hl { background: var(--mark); color: var(--ink); }
+.w.hl-j { box-shadow: .32em 0 0 var(--mark); }
+.marking [data-zone] .w { cursor: text; }
+.marking [data-zone], .marking [data-zone] * { touch-action: pan-y !important; -webkit-user-select: none; user-select: none; }
 .w.hit { background: var(--mark); border-radius: 3px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
