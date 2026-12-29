@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useStore, useHydrated, type OwnTip } from "@/lib/store";
 import { speak } from "@/lib/speech";
 import { TIPPS, CATS, tippQuiz, plain, type Block, type Cat, type Line, type TQ } from "@/lib/tipps";
+import { Rhythm } from "@/components/Rhythm";
 import { Icon } from "@/components/Icon";
 import { En } from "@/components/En";
 import { PageHead } from "@/components/Shell";
@@ -108,6 +109,7 @@ export function TippLektion({ id }: { id: string }) {
       <header className="mb-4"><h1 className="max-w-[820px] font-serif text-[32px] leading-[1.08] font-semibold md:text-[44px]">{t.title}</h1><p className="mt-2 text-[15px] text-ink-2">{t.sub}</p></header>
       <div className="mb-5 max-w-[760px]"><De as="p" hi text={t.intro.de} className="text-[16px] leading-relaxed" /><En>{t.intro.en}</En></div>
       {tabs && <div role="tablist" aria-label="Gruppen" className="mb-4 grid grid-cols-2 gap-2 md:flex">{t.sections.map((x, i) => <button key={x.tab} role="tab" aria-selected={i === k} onClick={() => go(i)} className={`min-h-11 rounded-full px-2 text-[13px] whitespace-nowrap md:px-4 md:text-[15px] ${i === k ? "bg-ink font-semibold text-paper" : "border border-line"}`}>{x.tab}</button>)}</div>}
+      {t.rhythm && <Rhythm t={t.rhythm} />}
       {s.rule && <Rule l={s.rule} className="mb-5" />}
       <div className="grid items-start gap-7 md:grid-cols-2 md:gap-x-10">{s.blocks.map((b) => <BlockView key={b.key} b={b} />)}</div>
       {tabs && <section className="mt-7 flex flex-col gap-3 rounded-2xl bg-mark p-4 text-ink md:flex-row md:items-center md:px-5"><span className="flex-1"><b className="text-[16px]">Kurz testen: {s.tab}</b><span className="block text-[14px]">{t.quiz.filter((q) => q.tab === k).length} Fragen{part?.done ? ` · zuletzt ${part.correct}/${part.total}` : ""}</span></span><Primary href={`/ueben/tipps/${id}/#g${k + 1}`}>Gruppe testen</Primary></section>}

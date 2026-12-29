@@ -4,14 +4,17 @@
 export type Cat = "woerter" | "saetze" | "pruefung";
 export type Line = { de: string; en: string };
 export type Block = { key: string; de: string; en: string; words?: Line[]; examples: Line[]; note?: Line };
+/** Speak-along table. In "Aus dem Kopf" the columns from `hide` on are covered. */
+export type RhythmTable = { cols: { de: string; sub: string }[]; hide: number; rows: Line[][] };
 export type Section = { tab: string; title: string; titleEn: string; rule?: Line; blocks: Block[] };
 export type TQ = { q: string; en?: string; options: string[]; answer: string; why: string; whyEn: string; tab?: number };
-export type Tipp = { id: string; cat: Cat; sign: string; title: string; titleEn: string; sub: string; min: number; intro: Line; warn?: Line[]; sections: Section[]; quiz: TQ[]; credit?: string };
+export type Tipp = { id: string; cat: Cat; sign: string; title: string; titleEn: string; sub: string; min: number; intro: Line; warn?: Line[]; rhythm?: RhythmTable; sections: Section[]; quiz: TQ[]; credit?: string };
 export const CATS: { id: Cat; de: string }[] = [{ id: "woerter", de: "Wörter" }, { id: "saetze", de: "Sätze" }, { id: "pruefung", de: "Prüfung" }];
 
 const L = (s: string): Line[] => s.trim().split("\n").map((l) => { const [de, en] = l.split("|").map((x) => x.trim()); return { de, en }; });
 /** key | German meaning | English meaning, then word lines, then "=" and example lines. */
 const B = (head: string, words: string, examples: string, note?: Line): Block => { const [key, de, en] = head.split("|").map((x) => x.trim()); return { key, de, en, words: words ? L(words) : undefined, examples: L(examples), note }; };
+const R = (s: string): Line[][] => s.trim().split("\n").map((l) => l.split("/").map((c) => { const [de, en = ""] = c.split("|").map((x) => x.trim()); return { de, en }; }));
 const TRENN: Line = { de: "Diese kleinen Wörter sind betont und trennbar: Ich *stehe* um sechs *auf*. Im Perfekt steht „ge“ in der Mitte: *aufgestanden*.", en: "These little words are stressed and separable: they go to the end of the sentence. In the Perfekt, ge sits in the middle." };
 
 export const TIPPS: Tipp[] = [
@@ -102,6 +105,65 @@ export const TIPPS: Tipp[] = [
       { q: "Wenn ich Zeit habe, ___ dich.", en: "I'll visit you", options: ["besuche ich", "ich besuche"], answer: "besuche ich", why: "Nach dem wenn-Satz kommt sofort das Verb.", whyEn: "If I have time, I'll visit you." },
       { q: "Wir fahren ans Meer, obwohl das Wetter schlecht ___.", en: "although the weather is bad", options: ["ist", "sein"], answer: "ist", why: "obwohl: Verb am Ende", whyEn: "We're going to the seaside although the weather is bad." },
       { q: "Zuerst essen wir, dann ___ ins Kino.", en: "then we go to the cinema", options: ["gehen wir", "wir gehen"], answer: "gehen wir", why: "dann: Verb direkt danach", whyEn: "First we eat, then we go to the cinema." },
+    ] },
+  { id: "pronomen", cat: "saetze", sign: "mir", title: "ich, mich, mir im Rhythmus", titleEn: "ich, mich, mir with a beat", sub: "Sprich die Pronomen im Takt, bis sie von allein kommen.", min: 6,
+    intro: { de: "Eine Tabelle vergisst man schnell. Einen Rhythmus nicht. Sprich immer drei Wörter zusammen: *ich, mich, mir*.", en: "A table is easy to forget. A rhythm isn't. Always say three words together." },
+    warn: [
+      { de: "*Sie* und *Ihnen* für eine fremde Person schreibt man immer groß.", en: "Formal Sie and Ihnen always start with a capital letter." },
+      { de: "Nach „fragen“ und „anrufen“ kommt Akkusativ: Ich frage *dich*. Nach „helfen“ und „danken“ kommt Dativ: Ich helfe *dir*.", en: "fragen and anrufen take the accusative, helfen and danken take the dative." },
+    ],
+    credit: "Idee angeregt durch ein Reel von „Deutsch With Bab“. Rhythmus, Texte und Beispiele sind eigene.",
+    rhythm: { hide: 1, cols: [{ de: "Nominativ", sub: "Wer?" }, { de: "Akkusativ", sub: "Wen?" }, { de: "Dativ", sub: "Wem?" }], rows: R(`ich|I/mich|me/mir|to me
+du|you/dich|you/dir|to you
+er|he/ihn|him/ihm|to him
+sie|she/sie|her/ihr|to her
+es|it/es|it/ihm|to it
+wir|we/uns|us/uns|to us
+ihr|you all/euch|you all/euch|to you all
+sie|they/sie|them/ihnen|to them
+Sie|you, formal/Sie|you, formal/Ihnen|to you, formal`) },
+    sections: [{ tab: "", title: "So benutzt du sie", titleEn: "How to use them", rule: { de: "Der letzte Buchstabe ist wie beim Artikel: de*n* → ih*n*, de*m* → ih*m*, de*r* → ih*r*.", en: "The last letter matches the article: den → ihn, dem → ihm, der (dative) → ihr." }, blocks: [
+      B("Akkusativ | Wen? Nach für, ohne, gegen, durch, um | whom? after für, ohne, gegen, durch, um", `anrufen|to call\nfragen|to ask\nkennen|to know\nbesuchen|to visit`, `Ich rufe *dich* morgen an.|I'll call you tomorrow.\nDas Geschenk ist für *sie*.|The present is for her.`),
+      B("Dativ | Wem? Nach mit, von, zu, bei, nach, aus, seit | to whom? after mit, von, zu, bei, nach, aus, seit", `helfen|to help\ndanken|to thank\ngefallen|to please (I like it)\ngehören|to belong to`, `Kannst du *mir* bitte helfen?|Can you help me, please?\nIch fahre mit *ihm* nach Graz.|I'm going to Graz with him.`),
+      B("Beide zusammen | Die Person im Dativ, die Sache im Akkusativ | person in the dative, thing in the accusative", `geben|to give\nzeigen|to show\nschicken|to send\nerklären|to explain`, `Ich schicke *dir* das Foto.|I'll send you the photo.\nIch schicke es *dir* heute.|I'll send it to you today.`, { de: "Zwei Pronomen? Zuerst Akkusativ, dann Dativ: Ich gebe *es ihr*.", en: "Two pronouns? Accusative first, then dative." }),
+    ] }],
+    quiz: [
+      { q: "Kannst du ___ helfen? Ich verstehe das nicht.", en: "me", options: ["mir", "mich", "ich"], answer: "mir", why: "helfen + Dativ: Wem? mir", whyEn: "Can you help me? I don't understand this." },
+      { q: "Ich rufe ___ heute Abend an.", en: "you (du)", options: ["dich", "dir", "du"], answer: "dich", why: "anrufen + Akkusativ: Wen? dich", whyEn: "I'll call you this evening." },
+      { q: "Das ist mein Bruder. Kennst du ___?", en: "him", options: ["ihn", "ihm", "er"], answer: "ihn", why: "kennen + Akkusativ: den Bruder → ihn", whyEn: "This is my brother. Do you know him?" },
+      { q: "Meine Mutter hat Geburtstag. Ich schenke ___ Blumen.", en: "her", options: ["ihr", "sie", "ihn"], answer: "ihr", why: "Person im Dativ: der Mutter → ihr", whyEn: "It's my mother's birthday. I'm giving her flowers." },
+      { q: "Das Handy gehört Tom. Gib es ___ bitte zurück.", en: "him", options: ["ihm", "ihn", "er"], answer: "ihm", why: "Person im Dativ: dem Tom → ihm", whyEn: "The phone belongs to Tom. Please give it back to him." },
+      { q: "Wir haben Hunger. Kannst du ___ etwas kochen?", en: "us", options: ["uns", "wir", "euch"], answer: "uns", why: "wir, uns, uns: Akkusativ und Dativ sind gleich.", whyEn: "We're hungry. Can you cook something for us?" },
+      { q: "Herr Weber, darf ich ___ etwas fragen?", en: "you (formal)", options: ["Sie", "Ihnen", "Ihr"], answer: "Sie", why: "fragen + Akkusativ: Sie, Sie, Ihnen", whyEn: "Mr Weber, may I ask you something?" },
+      { q: "Frau Berger, ich danke ___ für die Einladung.", en: "you (formal)", options: ["Ihnen", "Sie", "Ihr"], answer: "Ihnen", why: "danken + Dativ: Sie, Sie, Ihnen", whyEn: "Ms Berger, thank you for the invitation." },
+      { q: "Kinder, ich habe ___ etwas mitgebracht!", en: "you all", options: ["euch", "ihr", "ihnen"], answer: "euch", why: "ihr, euch, euch", whyEn: "Children, I've brought you something!" },
+      { q: "Ist dieser Brief für ___? Ich warte schon lange darauf.", en: "me", options: ["mich", "mir", "ich"], answer: "mich", why: "für + Akkusativ: mich", whyEn: "Is this letter for me? I've been waiting for it for a long time." },
+      { q: "Meine Eltern wohnen in Dhaka. Ich telefoniere oft mit ___.", en: "them", options: ["ihnen", "sie", "ihm"], answer: "ihnen", why: "mit + Dativ: sie, sie, ihnen", whyEn: "My parents live in Dhaka. I often talk to them on the phone." },
+      { q: "Ali, gefällt ___ das neue T-Shirt?", en: "you (du)", options: ["dir", "dich", "du"], answer: "dir", why: "gefallen + Dativ: du, dich, dir", whyEn: "Ali, do you like the new T-shirt?" },
+    ] },
+  { id: "praesens", cat: "saetze", sign: "-e -st -t", title: "Verben im Rhythmus: mache, fährst, kann", titleEn: "Verbs with a beat: mache, fährst, kann", sub: "Drei Muster für das Präsens. Sprich sie im Takt.", min: 5,
+    intro: { de: "Fast jedes Verb folgt einem von drei Mustern. Sprich eine Reihe zusammen: *ich mache, ich fahre, ich kann*.", en: "Almost every verb follows one of three patterns. Say one row together." },
+    warn: [{ de: "*sein*, *haben*, *werden* und *wissen* passen in kein Muster ganz. Lerne sie extra in der Konjugation.", en: "sein, haben, werden and wissen don't fully fit any pattern. Learn them separately." }],
+    rhythm: { hide: 1, cols: [{ de: "machen", sub: "normal" }, { de: "fahren", sub: "a → ä" }, { de: "können", sub: "modal" }], rows: R(`ich mache/ich fahre/ich kann
+du machst/du fährst/du kannst
+er macht/er fährt/er kann
+wir machen/wir fahren/wir können
+ihr macht/ihr fahrt/ihr könnt
+sie machen/sie fahren/sie können`) },
+    sections: [{ tab: "", title: "Drei Muster", titleEn: "Three patterns", blocks: [
+      B("machen | Endungen im Takt: -e, -st, -t, -en, -t, -en | endings with a beat", "", `Ich mach*e* einen Kurs.|I'm doing a course.\nIhr mach*t* alles richtig.|You're doing everything right.`, { de: "Zunge gestolpert? Dann kommt ein „e“ dazu: du arbeit*e*st, er arbeit*e*t.", en: "Hard to say? Add an e: du arbeitest, er arbeitet." }),
+      B("fahren | Nur du und er/sie/es ändern den Vokal | only du and er/sie/es change the vowel", `f*ah*ren → f*äh*rt|to go, to drive\nn*e*hmen → n*i*mmt|to take\nl*e*sen → l*ie*st|to read\nschl*a*fen → schl*ä*ft|to sleep`, `F*äh*rst du mit dem Bus?|Are you going by bus?\nIhr f*ah*rt zu schnell.|You're driving too fast.`),
+      B("können | ich und er sind Zwillinge: gleiche Form, keine Endung | ich and er are twins: same form, no ending", `ich muss, er muss|must\nich will, er will|want to\nich darf, er darf|be allowed to\nich soll, er soll|be supposed to`, `Er *kann* gut kochen.|He can cook well.`),
+    ] }],
+    quiz: [
+      { q: "Mein Bruder ___ jeden Tag mit dem Rad.", en: "fahren", options: ["fährt", "fahrt", "fahrst"], answer: "fährt", why: "er ändert den Vokal: a → ä", whyEn: "My brother goes by bike every day." },
+      { q: "Wann ___ ihr nach Wien?", en: "fahren", options: ["fahrt", "fährt", "fahren"], answer: "fahrt", why: "ihr ändert den Vokal nie.", whyEn: "When are you going to Vienna?" },
+      { q: "Sie ___ sehr gut singen. Alle hören ihr zu.", en: "können (she)", options: ["kann", "könnt", "kannt"], answer: "kann", why: "Modalverb: ich kann, sie kann. Keine Endung.", whyEn: "She can sing very well. Everyone listens to her." },
+      { q: "___ du heute lange?", en: "arbeiten", options: ["Arbeitest", "Arbeitst", "Arbeitet"], answer: "Arbeitest", why: "Stamm auf t: ein „e“ dazu.", whyEn: "Are you working late today?" },
+      { q: "Ich ___ jetzt nach Hause gehen.", en: "müssen", options: ["muss", "musse", "müsse"], answer: "muss", why: "Modalverb: ich muss, er muss. Keine Endung.", whyEn: "I have to go home now." },
+      { q: "Du ___ immer den letzten Keks!", en: "nehmen", options: ["nimmst", "nehmst", "nimmt"], answer: "nimmst", why: "du ändert den Vokal: e → i", whyEn: "You always take the last biscuit!" },
+      { q: "Wir ___ am Abend oft ein Buch.", en: "lesen", options: ["lesen", "liesen", "lest"], answer: "lesen", why: "wir = Infinitiv", whyEn: "We often read a book in the evening." },
+      { q: "Was ___ ihr am Wochenende?", en: "machen", options: ["macht", "machen", "machst"], answer: "macht", why: "ihr: Endung -t", whyEn: "What are you doing at the weekend?" },
     ] },
   { id: "kleine-woerter", cat: "pruefung", sign: "nur", title: "Kleine Wörter, große Falle", titleEn: "Small words, big trap", sub: "nur, erst, fast, nicht mehr: Sie entscheiden bei Richtig oder Falsch.", min: 5,
     intro: { de: "In Lesen und Hören klingt eine falsche Antwort oft fast richtig. Der Unterschied ist ein kleines Wort. Suche es zuerst.", en: "In reading and listening, a wrong answer often sounds almost right. The difference is one small word. Look for it first." },

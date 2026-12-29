@@ -633,7 +633,7 @@ test("Tipps: list, prefix lesson with groups, group quiz and full quiz", async (
 
 test("every tip opens and its quiz can be finished", async ({ page }) => {
   await onboard(page);
-  for (const id of ["vorsilben", "artikel", "lange-woerter", "verb-position", "kleine-woerter"]) {
+  for (const id of ["vorsilben", "artikel", "lange-woerter", "verb-position", "pronomen", "praesens", "kleine-woerter"]) {
     await page.goto(`/bibliothek/tipps/${id}/`); await noOverflow(page);
     await page.goto(`/ueben/tipps/${id}/`);
     await page.getByRole("button", { name: "Starten" }).click();
@@ -741,5 +741,46 @@ test("the proof is marked yellow in every kind of set, not only the official one
     await page.locator("fieldset label").first().click();
     await page.getByRole("button", { name: "Im Text zeigen" }).click();
     await expect(page.locator("mark[data-ev]").first()).toBeVisible();
+  }
+});
+
+test("rhythm table: runs, stops, hides words in memory mode, reaches the end", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/bibliothek/tipps/pronomen/");
+  await expect(page.getByRole("button", { name: "Anhören: mir", exact: true })).toBeVisible();
+  await noOverflow(page); await axeBoth(page);
+  await page.getByRole("button", { name: "Stimme" }).click();
+  await page.getByRole("button", { name: /^Tempo/ }).click(); // Mittel -> Schnell
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await expect(page.locator("td [data-on]")).toHaveText(/mir/, { timeout: 4000 });
+  await page.getByRole("button", { name: "Stopp" }).click();
+  await expect(page.locator("td [data-on]")).toHaveCount(0);
+  await page.getByText("Aus dem Kopf", { exact: true }).click();
+  await expect(page.getByRole("button", { name: /^Verdeckt/ })).toHaveCount(18);
+  await noOverflow(page);
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await expect(page.getByRole("button", { name: /^Verdeckt/ })).toHaveCount(16, { timeout: 8000 });
+  await page.getByRole("button", { name: "Stopp" }).click();
+  await page.goto("/bibliothek/tipps/praesens/"); await noOverflow(page);
+  await page.getByRole("button", { name: "Stimme" }).click();
+  await page.getByRole("button", { name: /^Tempo/ }).click();
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  await expect(page.getByText(/^Geschafft/)).toBeVisible({ timeout: 25000 });
+});
+
+test("verb quizzes show a memory trick after a mistake, never after a right answer", async ({ page }) => {
+  await onboard(page);
+  for (const cat of ["modal", "irregular", "haben-sein", "partizip"]) {
+    await page.goto(`/ueben/konjugation/${cat}/`);
+    await page.getByRole("button", { name: "Starten" }).click();
+    let seen = false;
+    for (let i = 0; i < 10; i++) {
+      await page.getByRole("radio").first().click();
+      const wrong = await page.getByText("Nicht ganz.").isVisible();
+      await expect(page.getByText("Trick", { exact: true })).toHaveCount(wrong ? 1 : 0);
+      if (wrong && !seen) { seen = true; await noOverflow(page); }
+      if (i < 9) await page.getByRole("button", { name: "Weiter" }).click();
+    }
+    expect(seen).toBe(true);
   }
 });

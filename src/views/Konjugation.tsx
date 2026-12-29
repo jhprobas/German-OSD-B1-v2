@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { trickFor } from "@/lib/tricks";
 import { useEffect, useState } from "react";
 import { useStore, useHydrated } from "@/lib/store";
 import { speak } from "@/lib/speech";
@@ -169,6 +170,8 @@ export function KonjugationQuiz({ cat }: { cat: KCat | "alle" | ZKind }) {
           {answered && (
             <div className="rounded-2xl bg-fog p-4"><div className="text-[15px] font-semibold">{pick === q.answer ? "Richtig." : "Nicht ganz."}</div><p className="mt-1 text-[15px]">{whyDe}</p><En>{whyEn}</En></div>
           )}
+          {answered && pick !== q.answer && (() => { const t = trickFor(q, cat); return (
+            <div className="mt-2.5 rounded-2xl bg-mark p-4 text-ink"><div className="text-[15px] font-semibold">Trick</div><p className="mt-1 text-[15px]">{t.de}</p><En className="!text-ink-2">{t.en}</En><Link href={t.href} target="_blank" className="mt-1 inline-flex min-h-11 items-center text-[15px] font-semibold underline underline-offset-4">{t.link}<span className="sr-only"> (öffnet einen neuen Tab)</span></Link></div>); })()}
         </div>
         <div className="mt-auto pt-2"><Primary className="w-full" disabled={!answered} onClick={next}>{k + 1 >= qs.length ? "Ergebnis ansehen" : "Weiter"}</Primary></div>
       </main>
