@@ -1,5 +1,6 @@
 "use client";
 import { WordsWelcome } from "@/components/WordsWelcome";
+import { TrickDay } from "@/components/TrickDay";
 import { FormatGrid } from "@/components/FormatGrid";
 import { todayKey } from "@/lib/daily";
 import Link from "next/link";
@@ -95,6 +96,8 @@ export function Heute({ sets, lessons }: { sets: SetLite[]; lessons: Record<Leve
         <span className="flex-1 text-[15px]"><b>{st.c === 0 ? "Heute anfangen" : `${st.c} ${st.c === 1 ? "Tag" : "Tage"} in Folge`}</b>
           <span className="block text-[13px] text-ink-2">{st.c === 0 ? "Eine Übung heute reicht für den Start." : !st.today ? "Heute noch offen" : "Heute geschafft"} · {st.restLeft ? "1 Ruhetag diese Woche frei" : "Ruhetag diese Woche genutzt"}</span></span>
       </div>
+
+      <TrickDay />
 
       <div className="grid gap-5 md:grid-cols-[3fr_2fr]">
         <Card>

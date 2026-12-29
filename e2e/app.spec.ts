@@ -784,3 +784,22 @@ test("verb quizzes show a memory trick after a mistake, never after a right answ
     expect(seen).toBe(true);
   }
 });
+
+test("trick of the day: guess, see the rule, answer kept after reload, new one next day", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-29T10:00:00"));
+  await onboard(page);
+  const card = page.getByRole("region", { name: "Trick des Tages" });
+  await expect(card.getByText("Erst raten, dann siehst du den Trick.")).toBeVisible();
+  await expect(card.getByRole("link", { name: "Ganzen Tipp ansehen" })).toHaveCount(0);
+  const first = await card.locator("p").first().innerText();
+  await card.getByRole("radio").first().click();
+  await expect(card.getByText(/^(Richtig|Nicht ganz)\./)).toBeVisible();
+  await page.reload();
+  await expect(card.getByRole("link", { name: "Ganzen Tipp ansehen" })).toBeVisible();
+  await noOverflow(page);
+  await axeBoth(page);
+  await page.clock.setFixedTime(new Date("2026-12-30T10:00:00"));
+  await page.reload();
+  await expect(card.getByText("Erst raten, dann siehst du den Trick.")).toBeVisible();
+  expect(await card.locator("p").first().innerText()).not.toBe(first);
+});
