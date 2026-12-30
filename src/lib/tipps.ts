@@ -141,6 +141,44 @@ Sie|you, formal/Sie|you, formal/Ihnen|to you, formal`) },
       { q: "Meine Eltern wohnen in Dhaka. Ich telefoniere oft mit ___.", en: "them", options: ["ihnen", "sie", "ihm"], answer: "ihnen", why: "mit + Dativ: sie, sie, ihnen", whyEn: "My parents live in Dhaka. I often talk to them on the phone." },
       { q: "Ali, gefällt ___ das neue T-Shirt?", en: "you (du)", options: ["dir", "dich", "du"], answer: "dir", why: "gefallen + Dativ: du, dich, dir", whyEn: "Ali, do you like the new T-shirt?" },
     ] },
+  { id: "bitten", cat: "saetze", sign: "mir?", title: "Sag mir, frag mich: 12 Bitten", titleEn: "Tell me, ask me: 12 requests", sub: "Mir oder mich? Das entscheidet das Verb.", min: 6,
+    intro: { de: "Im Englischen heißt es immer *me*. Im Deutschen heißt es *mir* oder *mich*. Lerne deshalb Verb und Wort zusammen: *hilf mir*, *frag mich*.", en: "English always says me. German says mir or mich. So learn the verb and the word together." },
+    warn: [
+      { de: "*Antworte mir*, mit „e“. „Antwort mir“ hört man manchmal, aber schreib es nicht so.", en: "Write Antworte mir, with an e. You may hear Antwort mir, but don't write it." },
+      { de: "Mit *du* bist du mit Freunden. In der Prüfung und im Amt sagst du zu Fremden *Sie*.", en: "du is for friends. With strangers and officials, use Sie." },
+    ],
+    credit: "Idee angeregt durch ein Reel „Learn German A1“ auf Facebook. Rhythmus, Erklärungen und Beispiele sind eigene.",
+    rhythm: { hide: 1, cols: [{ de: "du", sub: "Freunde" }, { de: "Sie", sub: "höflich" }], rows: R(`Sag mir|tell me/Sagen Sie mir
+Zeig mir|show me/Zeigen Sie mir
+Gib mir|give me/Geben Sie mir
+Schick mir|send me/Schicken Sie mir
+Hilf mir|help me/Helfen Sie mir
+Folge mir|follow me/Folgen Sie mir
+Hör mir zu|listen to me/Hören Sie mir zu
+Antworte mir|answer me/Antworten Sie mir
+Frag mich|ask me/Fragen Sie mich
+Ruf mich an|call me/Rufen Sie mich an
+Schau mich an|look at me/Schauen Sie mich an
+Warte auf mich|wait for me/Warten Sie auf mich`) },
+    sections: [{ tab: "", title: "Zwei Gruppen", titleEn: "Two groups", rule: { de: "Acht Bitten mit *mir*, vier mit *mich*. Merk dir die kurze Gruppe: *fragen, anrufen, anschauen, warten auf*. Die anderen acht nehmen *mir*.", en: "Eight requests take mir, four take mich. Remember the short group: ask, call, look at, wait for. The other eight take mir." }, blocks: [
+      B("mir | Dativ: die Person bekommt etwas | dative: the person gets something", `sagen|to tell\nzeigen|to show\ngeben|to give\nschicken|to send`, `Gib *mir* bitte den Schlüssel.|Please give me the key.\nKönnen Sie *mir* den Weg zeigen?|Can you show me the way?`),
+      B("mir | Diese Verben nehmen immer Dativ | these verbs always take the dative", `helfen|to help\nfolgen|to follow\nzuhören|to listen to\nantworten|to answer`, `Kannst du *mir* beim Umzug helfen?|Can you help me move?\nBitte hören Sie *mir* kurz zu.|Please listen to me for a moment.`),
+      B("mich | Akkusativ: die kurze Gruppe | accusative: the short group", `fragen|to ask\nanrufen|to call\nanschauen|to look at\nwarten auf|to wait for`, `Ruf *mich* heute Abend an.|Call me this evening.\nWartet ihr vor dem Kino auf *mich*?|Will you wait for me outside the cinema?`),
+    ] }],
+    quiz: [
+      { q: "Ich verstehe die Aufgabe nicht. Kannst du ___ helfen?", en: "me", options: ["mir", "mich"], answer: "mir", why: "helfen: immer Dativ", whyEn: "I don't understand the task. Can you help me?" },
+      { q: "Ich bin ab sechs zu Hause. Ruf ___ dann an.", en: "me", options: ["mich", "mir"], answer: "mich", why: "anrufen: Akkusativ", whyEn: "I'm home from six. Call me then." },
+      { q: "Schick ___ bitte die Adresse.", en: "me", options: ["mir", "mich"], answer: "mir", why: "schicken: mir (wem?) die Adresse (was?)", whyEn: "Please send me the address." },
+      { q: "Wenn du etwas nicht weißt, frag ___.", en: "me", options: ["mich", "mir"], answer: "mich", why: "fragen: Akkusativ", whyEn: "If there's something you don't know, ask me." },
+      { q: "Ich komme in fünf Minuten. Warte bitte auf ___.", en: "me", options: ["mich", "mir"], answer: "mich", why: "warten auf + Akkusativ", whyEn: "I'll be there in five minutes. Please wait for me." },
+      { q: "Das ist wichtig. Hör ___ bitte zu.", en: "me", options: ["mir", "mich"], answer: "mir", why: "zuhören: immer Dativ", whyEn: "This is important. Please listen to me." },
+      { q: "Schau ___ an, wenn ich mit dir rede.", en: "me", options: ["mich", "mir"], answer: "mich", why: "anschauen: Akkusativ", whyEn: "Look at me when I'm talking to you." },
+      { q: "Ich habe dir geschrieben. Bitte antworte ___.", en: "me", options: ["mir", "mich"], answer: "mir", why: "antworten: immer Dativ", whyEn: "I wrote to you. Please answer me." },
+      { q: "Du kennst den Weg nicht? Dann folge ___.", en: "me", options: ["mir", "mich"], answer: "mir", why: "folgen: immer Dativ", whyEn: "You don't know the way? Then follow me." },
+      { q: "Zeig ___ mal deine neuen Fotos!", en: "me", options: ["mir", "mich"], answer: "mir", why: "zeigen: mir (wem?) die Fotos (was?)", whyEn: "Show me your new photos!" },
+      { q: "Herr Kaya, rufen ___ morgen an?", en: "will you call me", options: ["Sie mich", "Sie mir"], answer: "Sie mich", why: "anrufen: Akkusativ, auch mit Sie", whyEn: "Mr Kaya, will you call me tomorrow?" },
+      { q: "Frau Roth, können Sie ___ sagen, wo Raum 3 ist?", en: "me", options: ["mir", "mich"], answer: "mir", why: "sagen: Wem? mir", whyEn: "Ms Roth, can you tell me where room 3 is?" },
+    ] },
   { id: "praesens", cat: "saetze", sign: "-e -st -t", title: "Verben im Rhythmus: mache, fährst, kann", titleEn: "Verbs with a beat: mache, fährst, kann", sub: "Drei Muster für das Präsens. Sprich sie im Takt.", min: 5,
     intro: { de: "Fast jedes Verb folgt einem von drei Mustern. Sprich eine Reihe zusammen: *ich mache, ich fahre, ich kann*.", en: "Almost every verb follows one of three patterns. Say one row together." },
     warn: [{ de: "*sein*, *haben*, *werden* und *wissen* passen in kein Muster ganz. Lerne sie extra in der Konjugation.", en: "sein, haben, werden and wissen don't fully fit any pattern. Learn them separately." }],

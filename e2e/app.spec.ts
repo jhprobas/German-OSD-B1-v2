@@ -633,7 +633,7 @@ test("Tipps: list, prefix lesson with groups, group quiz and full quiz", async (
 
 test("every tip opens and its quiz can be finished", async ({ page }) => {
   await onboard(page);
-  for (const id of ["vorsilben", "artikel", "lange-woerter", "verb-position", "pronomen", "praesens", "kleine-woerter"]) {
+  for (const id of ["vorsilben", "artikel", "lange-woerter", "verb-position", "pronomen", "bitten", "praesens", "kleine-woerter"]) {
     await page.goto(`/bibliothek/tipps/${id}/`); await noOverflow(page);
     await page.goto(`/ueben/tipps/${id}/`);
     await page.getByRole("button", { name: "Starten" }).click();
