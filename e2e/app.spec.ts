@@ -803,3 +803,28 @@ test("trick of the day: guess, see the rule, answer kept after reload, new one n
   await expect(card.getByText("Erst raten, dann siehst du den Trick.")).toBeVisible();
   expect(await card.locator("p").first().innerText()).not.toBe(first);
 });
+
+test("verb library: level marks, search, details, Perfekt quiz", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/bibliothek/");
+  await page.getByRole("link", { name: /Verben A1–C1/ }).click();
+  const items = page.getByRole("main").locator("ul > li");
+  await expect(items).toHaveCount(40);
+  await page.getByRole("group", { name: "Niveau" }).getByRole("button", { name: "C1" }).click();
+  await expect(page.getByText(/über dem B1-Niveau/)).toBeVisible();
+  await page.getByRole("group", { name: "Niveau" }).getByRole("button", { name: "Alle" }).click();
+  await page.getByRole("searchbox").fill("abfahren");
+  await expect(items).toHaveCount(1);
+  await items.getByRole("button").first().click();
+  await expect(items.getByText("er fuhr ab")).toBeVisible();
+  await expect(items.getByText("er ist abgefahren").first()).toBeVisible();
+  await noOverflow(page);
+  await axeBoth(page);
+  await page.goto("/ueben/verben/#A1");
+  for (let i = 0; i < 10; i++) {
+    await page.getByRole("radiogroup", { name: "Antworten" }).getByRole("radio").first().click();
+    await page.getByRole("button", { name: i === 9 ? "Ergebnis ansehen" : "Weiter" }).click();
+  }
+  await expect(page.getByRole("heading", { name: /von 10/ })).toBeVisible();
+  await noOverflow(page);
+});
