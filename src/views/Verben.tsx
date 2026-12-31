@@ -1,4 +1,5 @@
 "use client";
+import { WordPicture } from "@/components/WordPicture";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useStore, useHydrated } from "@/lib/store";
@@ -33,6 +34,7 @@ function Row({ v }: { v: Verb }) {
             {[["Präsens", praesens(v)], ["Präteritum", praeteritum(v)], ["Perfekt", perfekt(v)]].map(([k, f]) => <div key={k} className="contents"><dt className="text-ink-2">{k}</dt><dd lang="de" className="font-semibold">{f}</dd></div>)}
           </dl>
           {(v.sep || v.refl) && <p className="mt-2 text-[14px] text-ink-2">{[v.sep && "trennbar", v.refl && "mit sich"].filter(Boolean).join(" · ")}</p>}
+          <WordPicture word={v.inf} className="mt-2" />
           {v.note && <p className="mt-2 text-[14px]">{v.note}</p>}
           {v.ex && <div className="mt-2"><De as="p" text={v.ex} className="text-[16px]" /><En>{v.exEn}</En></div>}
         </div>

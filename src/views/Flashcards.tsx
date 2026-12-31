@@ -1,4 +1,5 @@
 "use client";
+import { WordPicture } from "@/components/WordPicture";
 import { useEffect, useMemo, useState } from "react";
 import { useStore, useHydrated, useNow } from "@/lib/store";
 import { loadLookup } from "@/lib/lookup";
@@ -64,6 +65,7 @@ export function Flashcards({ title, back, words }: { title: string; back: string
               <span className="text-xs text-mute">{cur.level}</span>
               {flip ? (
                 <div className="mt-3 flex flex-col gap-1">
+                  <WordPicture word={cur.key} still className="mb-2 max-w-[320px]" />
                   {cur.means.map((m, i) => <span key={i} className="text-lg" lang="en">{m}</span>)}
                   {cur.sent && <span className="mt-3 text-[15px] text-ink-2"><De text={cur.sent[0]} /></span>}
                 </div>

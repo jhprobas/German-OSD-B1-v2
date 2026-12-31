@@ -1,4 +1,5 @@
 "use client";
+import { WordPicture } from "@/components/WordPicture";
 import { useEffect, useMemo, useState } from "react";
 import { useStore, useHydrated } from "@/lib/store";
 import { loadLookup, loadExtra, type Extra } from "@/lib/lookup";
@@ -77,6 +78,7 @@ export function TenWords({ pool }: { pool: string[] }) {
       <main className="mx-auto flex w-full max-w-[560px] flex-1 flex-col gap-4 px-5 py-6">
         <div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-fog px-3 py-1.5 text-sm">{cur.level}</span>{cur.art && <span className="rounded-full bg-fog px-3 py-1.5 text-sm">Nomen · {cur.art}</span>}
           <button onClick={() => speak(full(cur), settings)} aria-label="Anhören" className="ml-auto flex size-11 items-center justify-center rounded-full border border-line"><Icon name="speaker" size={18} /></button></div>
+        <WordPicture word={cur.key} />
         <section><h2 className="text-[13px] text-mute">Bedeutung</h2><ol className="mt-1 list-decimal pl-5 text-[17px] leading-relaxed" lang="en">{cur.means.slice(0, 3).map((m) => <li key={m}>{m}</li>)}</ol></section>
         {x && x[0].length > 0 && <section className="border-t border-line pt-3"><h2 className="text-[13px] text-mute">Beispiele</h2>
           <ul className="mt-1.5 flex flex-col gap-3">{x[0].map(([de, en]) => <li key={de} className="flex items-start gap-2"><span className="flex-1"><span lang="de" className="block text-[16px]">{de}</span><En>{en}</En></span><button onClick={() => speak(de, settings)} aria-label="Beispiel anhören" className="flex size-11 flex-none items-center justify-center rounded-full border border-line"><Icon name="speaker" size={16} /></button></li>)}</ul></section>}
@@ -93,6 +95,7 @@ export function TenWords({ pool }: { pool: string[] }) {
         {cur && <button onClick={() => setFlip((f) => !f)} aria-label={flip ? "Karte zurückdrehen" : "Karte umdrehen"} className="flex min-h-[300px] flex-col items-center justify-center gap-2 rounded-3xl bg-mark px-6 py-8 text-center text-ink">
           <span className="text-[13px]">Deutsch · {cur.level}</span>
           <span className="font-serif text-[36px] leading-tight font-semibold break-words" lang="de" translate="no">{full(cur)}</span>
+          {flip && <WordPicture word={cur.key} still className="mt-2 max-w-[320px]" />}
           {flip ? <span className="mt-2 flex flex-col gap-1 text-[18px]" lang="en">{cur.means.slice(0, 3).map((m) => <span key={m}>{m}</span>)}</span> : <span className="mt-2 text-[13px]">Tippen zum Umdrehen</span>}
         </button>}
         {cur && <div className="flex items-center gap-2.5">

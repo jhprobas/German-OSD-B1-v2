@@ -1,6 +1,7 @@
 "use client";
 // Every German word is tappable: double-tap on a phone, triple-click on a computer (as in 1.x).
 // The tooltip shows the base form, up to 3 meanings, and reads the word aloud.
+import { WordPicture } from "./WordPicture";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { loadLookup, look, loadExtra, type Extra } from "@/lib/lookup";
 import { speak } from "@/lib/speech";
@@ -103,6 +104,7 @@ export function WordTipProvider({ children }: { children: React.ReactNode }) {
           <ol className="mt-2 space-y-0.5">
             {(e ? e[2] : ["Noch nicht im Wörterbuch"]).slice(0, 3).map((m, i) => <li key={i}><b className="mr-1.5 opacity-60">{i + 1}</b>{m}</li>)}
           </ol>
+          <WordPicture word={e?.[4]} className="mt-3" />
           {x && x[1].length > 0 && (
             <div className="mt-3 border-t border-white/20 pt-2.5">
               <div className="text-xs font-semibold opacity-70">Synonyme</div>

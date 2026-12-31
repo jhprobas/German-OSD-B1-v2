@@ -828,3 +828,18 @@ test("verb library: level marks, search, details, Perfekt quiz", async ({ page }
   await expect(page.getByRole("heading", { name: /von 10/ })).toBeVisible();
   await noOverflow(page);
 });
+
+test("pictures: a word shows its scene and steps through all three", async ({ page }) => {
+  await onboard(page);
+  await page.goto("/bibliothek/verben/");
+  await page.getByRole("searchbox").fill("sprechen");
+  await page.getByRole("main").getByRole("button", { name: /^sprechen/ }).first().click();
+  const next = page.getByRole("button", { name: "Nächstes Bild (1 von 3)" });
+  const img = next.locator("img");
+  await expect(img).toBeVisible();
+  await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(400);
+  await next.click();
+  await expect(page.getByRole("button", { name: "Nächstes Bild (2 von 3)" })).toBeVisible();
+  await noOverflow(page);
+  await axeBoth(page);
+});
